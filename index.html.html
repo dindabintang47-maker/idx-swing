@@ -1,0 +1,2443 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IDX Swing Terminal Pro v2 — Rekap_Sinyal Live Sync</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg-elev: #0f1623;
+    --card: #111827;
+    --card-2: #151e30;
+    --input: #0a101d;
+    --border: #1f2937;
+    --border-hi: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --bull: #10b981;
+    --bull-dark: #166534;
+    --bull-bg: rgba(16, 185, 129, 0.14);
+    --bear: #ef4444;
+    --bear-bg: rgba(239, 68, 68, 0.14);
+    --sky: #38bdf8;
+    --sky-bg: rgba(56, 189, 248, 0.14);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --yellow: #eab308;
+    --yellow-bg: rgba(234, 179, 8, 0.16);
+    --indigo: #6366f1;
+    --indigo-bg: rgba(99, 102, 241, 0.16);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    line-height: 1.45;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  a { color: var(--sky); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .hidden { display: none !important; }
+  .text-right { text-align: right; }
+  .text-center { text-align: center; }
+  .c-bull { color: #34d399; }
+  .c-bear { color: #f87171; }
+  .c-amber { color: #fbbf24; }
+  .c-sky { color: #38bdf8; }
+  .c-muted { color: var(--muted); }
+  .c-white { color: #ffffff; }
+
+  ::-webkit-scrollbar { width: 7px; height: 7px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+  .container { max-width: 1480px; margin: 0 auto; padding: 0 14px; }
+
+  /* ===== HEADER ===== */
+  header.topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11, 15, 23, 0.96);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding: 10px 0 8px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--bull), var(--sky));
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; color: #052e16; font-size: 13px; letter-spacing: -0.04em;
+    box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+  }
+  .brand h1 {
+    margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  }
+  .ver-badge {
+    font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+    background: var(--bull-bg); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4);
+  }
+  .brand-sub { font-size: 11px; color: var(--muted); }
+
+  .hdr-right { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px;
+    background: var(--card); border: 1px solid var(--border);
+    font-size: 11px; color: var(--muted); white-space: nowrap;
+  }
+  .pill strong { color: var(--text); font-weight: 600; }
+  .pill-btn { cursor: pointer; transition: 0.15s; }
+  .pill-btn:hover { border-color: var(--sky); color: #fff; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+  .dot-bull { background: var(--bull); box-shadow: 0 0 8px var(--bull); }
+  .dot-amber { background: var(--amber); }
+  .dot-bear { background: var(--bear); }
+  .dot-sky { background: var(--sky); }
+  .dot-muted { background: #64748b; }
+
+  .global-search { display: flex; align-items: center; gap: 4px; }
+  .global-search input {
+    width: 120px; padding: 6px 9px; border-radius: var(--radius-sm);
+    background: var(--input); border: 1px solid var(--border-hi);
+    font-family: var(--font-mono); font-weight: 700; text-transform: uppercase;
+    outline: none;
+  }
+  .global-search input:focus { border-color: var(--sky); }
+
+  /* Tabs */
+  nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
+  .tab-btn {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .tab-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.04); }
+  .tab-btn.active {
+    background: var(--sky-bg); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.4);
+  }
+  .tab-cnt {
+    font-family: var(--font-mono); font-size: 10px; padding: 1px 6px;
+    border-radius: 99px; background: #1e293b; color: #e2e8f0;
+  }
+
+  /* Ticker Tape */
+  .tape-bar { background: #0c121e; border-bottom: 1px solid var(--border); }
+  .tape-inner {
+    max-width: 1480px; margin: 0 auto; padding: 2px 14px;
+    display: flex; align-items: center; gap: 8px; min-height: 44px;
+  }
+  .tape-widget { flex: 1; min-width: 0; min-height: 42px; overflow: hidden; }
+
+  /* ===== LAYOUT & CARDS ===== */
+  main { padding: 14px 0 42px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px;
+  }
+  .card-title {
+    margin: 0 0 4px; font-size: 14px; font-weight: 700; color: #fff;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .card-sub { margin: 0 0 12px; font-size: 11.5px; color: var(--muted); }
+
+  .grid { display: grid; gap: 12px; }
+  .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .grid-canvas { grid-template-columns: minmax(0, 1fr) 310px; }
+  .grid-calc { grid-template-columns: 390px minmax(0, 1fr); }
+  .grid-journal { grid-template-columns: 330px minmax(0, 1fr); }
+
+  @media (max-width: 1120px) {
+    .grid-canvas, .grid-calc, .grid-journal { grid-template-columns: 1fr; }
+    .grid-5 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 720px) {
+    .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+    .brand-sub { display: none; }
+    .global-search input { width: 95px; }
+  }
+
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+
+  /* ===== BUTTONS & INPUTS ===== */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--border-hi); background: #1e293b; color: var(--text);
+    padding: 7px 12px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: 0.15s; white-space: nowrap; text-decoration: none;
+  }
+  .btn:hover:not(:disabled) { background: #283548; border-color: #475569; text-decoration: none; }
+  .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+  .btn-bull { background: #059669; border-color: var(--bull); color: #fff; }
+  .btn-bull:hover:not(:disabled) { background: #047857; }
+  .btn-sky { background: #0284c7; border-color: var(--sky); color: #fff; }
+  .btn-sky:hover:not(:disabled) { background: #0369a1; }
+  .btn-indigo { background: #4f46e5; border-color: var(--indigo); color: #fff; }
+  .btn-indigo:hover:not(:disabled) { background: #4338ca; }
+  .btn-amber { background: var(--amber-bg); border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+  .btn-bear { background: var(--bear-bg); border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+  .btn-bear:hover:not(:disabled) { background: rgba(239, 68, 68, 0.24); }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 7px; }
+  .btn-xs { padding: 3px 8px; font-size: 10.5px; border-radius: 6px; }
+  .btn-toggle.active { background: var(--sky-bg); border-color: var(--sky); color: #7dd3fc; }
+
+  .spinner {
+    width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.28);
+    border-top-color: #fff; border-radius: 50%; display: inline-block;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--muted); }
+  .input, .select, .textarea {
+    width: 100%; background: var(--input); border: 1px solid var(--border-hi);
+    border-radius: var(--radius-sm); padding: 7px 10px; color: var(--text); outline: none;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--sky); }
+  .textarea { resize: vertical; font-family: var(--font-mono); font-size: 11.5px; }
+
+  /* ===== KPI & BADGES ===== */
+  .kpi {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 12px;
+  }
+  .kpi-label { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .kpi-val { font-size: 20px; font-weight: 700; font-family: var(--font-mono); color: #fff; line-height: 1.2; }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .b-gc-vol { background: #166534; color: #ffffff; border-color: #22c55e; }
+  .b-gc { background: rgba(22, 163, 74, 0.25); color: #86efac; border-color: rgba(34, 197, 94, 0.5); }
+  .b-bull { background: var(--bull-bg); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+  .b-uptrend { background: rgba(16, 185, 129, 0.08); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.25); }
+  .b-sky { background: var(--sky-bg); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); }
+  .b-yellow { background: var(--yellow-bg); color: #fde047; border-color: rgba(234, 179, 8, 0.45); }
+  .b-amber { background: var(--amber-bg); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+  .b-bear { background: var(--bear-bg); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
+  .b-muted { background: #1e293b; color: #cbd5e1; border-color: #334155; }
+
+  .num-pill {
+    display: inline-block; padding: 2px 6px; border-radius: 6px;
+    font-family: var(--font-mono); font-size: 11.5px; font-weight: 600;
+  }
+  .np-green { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+  .np-amber { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+  .np-red { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
+  .np-blue { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 10px; border-radius: 999px;
+    background: var(--input); border: 1px solid var(--border-hi);
+    font-size: 11px; font-weight: 600; color: #cbd5e1;
+    cursor: pointer; transition: 0.15s; white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--sky); color: #fff; }
+  .chip.active { background: var(--sky-bg); border-color: var(--sky); color: #7dd3fc; }
+
+  /* ===== BANNERS ===== */
+  .banner {
+    border-radius: 10px; padding: 9px 12px; font-size: 12px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 12px;
+  }
+  .banner-info { background: var(--sky-bg); border: 1px solid rgba(56, 189, 248, 0.35); color: #e0f2fe; }
+  .banner-bull { background: var(--bull-bg); border: 1px solid rgba(16, 185, 129, 0.35); color: #d1fae5; }
+  .banner-amber { background: var(--amber-bg); border: 1px solid rgba(245, 158, 11, 0.4); color: #fef3c7; }
+  .banner-bear { background: var(--bear-bg); border: 1px solid rgba(239, 68, 68, 0.4); color: #fee2e2; }
+
+  /* ===== TABLES ===== */
+  .table-wrap {
+    overflow-x: auto; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--bg-elev); max-height: 620px; overflow-y: auto;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    position: sticky; top: 0; z-index: 5;
+    background: #0d1421; color: var(--muted); font-size: 10.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.03em;
+    padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--border-hi);
+    white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  thead th:hover { color: #fff; }
+  tbody td {
+    padding: 8px; border-bottom: 1px solid rgba(31, 41, 55, 0.8); white-space: nowrap; vertical-align: middle;
+  }
+  tbody tr:hover { background: rgba(56, 189, 248, 0.05); }
+  tbody tr:last-child td { border-bottom: none; }
+  .star-btn {
+    background: transparent; border: none; cursor: pointer; font-size: 15px; line-height: 1;
+    color: #475569; padding: 2px 4px; transition: 0.12s;
+  }
+  .star-btn.on { color: #fbbf24; }
+  .star-btn:hover { transform: scale(1.15); }
+  .ticker-link {
+    font-family: var(--font-mono); font-weight: 700; color: #fff; cursor: pointer; font-size: 12.5px;
+  }
+  .ticker-link:hover { color: var(--sky); text-decoration: underline; }
+  .sector-tag { display: block; font-size: 9.5px; color: #64748b; font-weight: 500; }
+
+  /* ===== CONNECTION BAR ===== */
+  .conn-bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+    padding: 10px; border-radius: 10px;
+    background: var(--bg-elev); border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .conn-url-wrap { flex: 1; min-width: 220px; display: flex; gap: 6px; }
+
+  /* ===== CANVAS & TRADINGVIEW ===== */
+  .canvas-wrap {
+    position: relative; width: 100%; height: 610px;
+    background: #090e17; border: 1px solid var(--border); border-radius: 10px; overflow: hidden;
+  }
+  @media (max-width: 720px) { .canvas-wrap { height: 480px; } }
+  canvas#customCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .hud {
+    display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 7px 10px; margin-bottom: 8px;
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+  .tv-box {
+    position: relative; width: 100%; border-radius: 10px; overflow: hidden;
+    background: #0b101b; border: 1px solid var(--border);
+  }
+  .tv-fallback {
+    position: absolute; inset: 0; z-index: 2; padding: 18px; text-align: center;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    background: rgba(11, 15, 23, 0.94); color: #cbd5e1; font-size: 12px;
+  }
+
+  /* ===== LADDER, PROGRESS, CHECKLIST ===== */
+  .ladder-wrap { position: relative; padding: 26px 4px 28px; }
+  .ladder-bar { height: 14px; border-radius: 99px; overflow: hidden; display: flex; background: #0a0f1a; border: 1px solid var(--border-hi); }
+  .ladder-mark { position: absolute; font-family: var(--font-mono); font-size: 10px; white-space: nowrap; transform: translateX(-50%); }
+  .progress { height: 7px; border-radius: 99px; background: #0a0f1a; border: 1px solid var(--border); overflow: hidden; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--sky), var(--bull)); transition: width 0.2s; }
+  .chk-row {
+    display: flex; align-items: flex-start; gap: 9px; padding: 9px 10px;
+    border-radius: 9px; background: var(--bg-elev); border: 1px solid var(--border); cursor: pointer;
+  }
+  .chk-row:hover { border-color: var(--border-hi); }
+  .chk-row input { margin-top: 2px; accent-color: var(--bull); }
+
+  /* ===== CODE / LOG / MODAL / TOAST ===== */
+  pre.code-box, pre.log-box {
+    background: #070b12; border: 1px solid var(--border); border-radius: 10px;
+    padding: 11px; font-family: var(--font-mono); font-size: 11px;
+    overflow: auto; color: #cbd5e1; margin: 0; white-space: pre-wrap; word-break: break-word;
+    max-height: 250px;
+  }
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 90;
+    background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center; padding: 14px;
+  }
+  .modal {
+    width: 100%; max-width: 680px; background: var(--card); border: 1px solid var(--border-hi);
+    border-radius: 14px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+    max-height: 90vh; overflow-y: auto;
+  }
+  #toastBox {
+    position: fixed; bottom: 16px; right: 16px; z-index: 120;
+    display: flex; flex-direction: column; gap: 7px; pointer-events: none;
+  }
+  .toast {
+    pointer-events: auto; background: #0f172a; border: 1px solid var(--border-hi);
+    color: var(--text); padding: 9px 14px; border-radius: 10px; font-size: 12px; font-weight: 500;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.55); transition: opacity 0.2s;
+  }
+  .toast.ok { border-color: rgba(16, 185, 129, 0.6); color: #6ee7b7; }
+  .toast.warn { border-color: rgba(245, 158, 11, 0.6); color: #fcd34d; }
+  .toast.err { border-color: rgba(239, 68, 68, 0.6); color: #fca5a5; }
+  .toast.info { border-color: rgba(56, 189, 248, 0.6); color: #7dd3fc; }
+
+  footer {
+    border-top: 1px solid var(--border); padding: 14px; text-align: center;
+    font-size: 11px; color: #64748b;
+  }
+</style>
+</head>
+<body>
+
+<div id="toastBox"></div>
+<datalist id="idxTickerList"></datalist>
+
+<!-- ==================== MODAL: PASTE JSON / CSV / TSV ==================== -->
+<div id="pasteModal" class="modal-backdrop hidden" onclick="if(event.target===this)closePasteModal()">
+  <div class="modal">
+    <div class="row-between" style="margin-bottom:8px;">
+      <h3 style="margin:0; font-size:15px; color:#fff;">Paste Manual JSON / CSV / TSV (<code>Rekap_Sinyal</code>)</h3>
+      <button class="btn btn-xs" onclick="closePasteModal()">✕ Tutup</button>
+    </div>
+    <p class="c-muted" style="margin:0 0 10px; font-size:11.5px;">
+      Solusi tercepat jika browser/sandbox memblokir akses ke <code>script.google.com</code>. Tempel respons JSON dari Web App URL, isi CSV Published, atau langsung <strong>Ctrl+C / Ctrl+V</strong> seluruh tabel dari sheet <code>Rekap_Sinyal</code>.
+    </p>
+    <textarea id="modalPasteText" class="textarea" rows="10" placeholder='Contoh JSON: {"updatedAt":"2026-12-26 16:45:00","sheet":"Rekap_Sinyal","data":[{"Ticker":"BBCA","Tanggal":"2026-12-24","Close":9850,...}]}&#10;Atau tempel CSV / TSV langsung dari Google Sheets...'></textarea>
+    <div id="modalPasteErr" class="c-bear" style="font-size:11.5px; margin-top:6px;"></div>
+    <div class="row-between" style="margin-top:12px;">
+      <label class="btn btn-sm" style="cursor:pointer;">Upload File .json / .csv<input type="file" accept=".json,.csv,.tsv,.txt" class="hidden" onchange="handleRekapFileUpload(event)"></label>
+      <div class="row">
+        <button class="btn btn-sm" onclick="closePasteModal()">Batal</button>
+        <button class="btn btn-sm btn-bull" onclick="applyManualRekapPaste()">Proses &amp; Tampilkan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== GLOBAL HEADER ==================== -->
+<header class="topbar">
+  <div class="container">
+    <div class="topbar-row">
+      <div class="brand">
+        <div class="logo">IDX</div>
+        <div>
+          <h1>IDX Swing Terminal Pro <span class="ver-badge">v2 • Rekap_Sinyal Sync</span></h1>
+          <div class="brand-sub">Live Google Sheets Web App • Multi-Panel Teknikal • Risiko &amp; Lot BEI • Jurnal Trade</div>
+        </div>
+      </div>
+
+      <div class="hdr-right">
+        <div class="pill" title="Waktu Indonesia Barat (Otomatis)">
+          <span class="dot dot-sky"></span>
+          <strong id="hdrClock" class="mono">-</strong>
+        </div>
+        <div class="pill" title="Jadwal reguler BEI">
+          <span class="dot dot-muted" id="hdrMarketDot"></span>
+          <strong id="hdrMarketText">-</strong>
+        </div>
+        <div class="pill pill-btn" onclick="switchTab('tab5')" title="Status Sumber Data (klik untuk Pengaturan)">
+          <span class="dot dot-muted" id="hdrSrcDot"></span>
+          <strong id="hdrSrcBadge">BELUM SYNC</strong>
+          <span id="hdrSrcMeta" class="c-muted"></span>
+        </div>
+        <button id="btnQuickSync" class="btn btn-xs btn-bull hidden" onclick="syncRekapSinyal('manual')" title="Sinkronkan ulang Rekap_Sinyal dari Web App URL">
+          ↻ Sync Rekap
+        </button>
+        <form class="global-search" onsubmit="event.preventDefault(); setGlobalTicker(document.getElementById('globalTickerInput').value);">
+          <input id="globalTickerInput" list="idxTickerList" value="BBCA" placeholder="Kode BEI" maxlength="12" aria-label="Cari Kode Saham">
+          <button type="submit" class="btn btn-sky btn-xs" style="padding:6px 9px;">Set</button>
+        </form>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="tab1" onclick="switchTab('tab1')">📡 Screener &amp; Watchlist (Rekap_Sinyal) <span id="tabRekapCnt" class="tab-cnt">0</span></button>
+      <button class="tab-btn" data-tab="tab2" onclick="switchTab('tab2')">📈 Chart &amp; Teknikal</button>
+      <button class="tab-btn" data-tab="tab3" onclick="switchTab('tab3')">🧮 Kalkulator Risiko, Lot &amp; DCA</button>
+      <button class="tab-btn" data-tab="tab4" onclick="switchTab('tab4')">✅ Checklist &amp; Jurnal Trade <span id="tabJournalCnt" class="tab-cnt">0</span></button>
+      <button class="tab-btn" data-tab="tab5" onclick="switchTab('tab5')">🔌 Hub Data &amp; Pengaturan</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ==================== COLLAPSIBLE TRADINGVIEW TICKER TAPE ==================== -->
+<div class="tape-bar" id="tapeSection">
+  <div class="tape-inner">
+    <div id="tvTapeContainer" class="tape-widget"></div>
+    <button class="btn btn-xs" onclick="toggleTickerTape()">Tutup Tape</button>
+  </div>
+</div>
+<div id="tapeCollapsedBar" class="hidden" style="background:#0c121e; border-bottom:1px solid var(--border); padding:3px 14px; text-align:right;">
+  <button class="btn btn-xs" onclick="toggleTickerTape()">Tampilkan Ticker Tape IHSG</button>
+</div>
+
+<main class="container">
+
+  <!-- ==================== TAB 1: SCREENER & WATCHLIST (REKAP_SINYAL) ==================== -->
+  <section id="tab1" class="tab-panel active">
+    <!-- Top KPI Strip -->
+    <div class="grid grid-5" style="margin-bottom:12px;">
+      <div class="kpi">
+        <div class="kpi-label">Total Emiten Disinkron</div>
+        <div id="kpiTotal" class="kpi-val">0</div>
+        <div id="kpiFiltered" class="kpi-sub">Ditampilkan: 0</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Golden Cross (+Vol &amp; MA5/10)</div>
+        <div id="kpiGc" class="kpi-val c-bull">0</div>
+        <div class="kpi-sub">Klik chip filter di bawah</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Bullish Swing / BSJP</div>
+        <div id="kpiBull" class="kpi-val c-sky">0</div>
+        <div class="kpi-sub">Struktur tren positif</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Pullback / Oversold (RSI ≤ 35)</div>
+        <div id="kpiPull" class="kpi-val c-amber">0</div>
+        <div class="kpi-sub">Pantau area support</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">Candle Terakhir &amp; Update WIB</div>
+        <div id="kpiLastDate" class="kpi-val" style="font-size:15px;">-</div>
+        <div id="kpiMeta" class="kpi-sub">Favorit: 0 emiten</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px;">
+      <!-- Inline Connection Bar -->
+      <div class="conn-bar">
+        <div class="conn-url-wrap">
+          <input id="inlineUrlInput" class="input mono" type="url" placeholder="Tempel Google Apps Script Web App URL (https://script.google.com/macros/s/.../exec)" oninput="syncUrlInputs(this.value)">
+          <select id="inlineModeSelect" class="select" style="width:auto; min-width:145px;" onchange="syncModeSelects(this.value)">
+            <option value="apps_script_json">Apps Script JSON</option>
+            <option value="apps_script_csv">Apps Script CSV</option>
+            <option value="publish_csv">Publish CSV</option>
+          </select>
+        </div>
+        <button id="btnInlineSync" class="btn btn-bull btn-sm" onclick="syncRekapSinyal('manual')">Sync Sekarang</button>
+        <button id="btnAutoSyncToggle" class="btn btn-sm" onclick="cycleAutoSync()" title="Klik untuk ganti interval auto-sync">Auto-Sync: Manual</button>
+        <button class="btn btn-sm btn-sky" onclick="openPasteModal()">Paste JSON/CSV</button>
+        <button class="btn btn-sm" onclick="exportRekapCsv()">Export CSV</button>
+        <button class="btn btn-xs" onclick="switchTab('tab5')" title="Pengaturan lengkap">⚙ Tab 5</button>
+      </div>
+
+      <div id="rekapBanner" class="banner hidden"></div>
+
+      <!-- Signal Filter Chips -->
+      <div class="row" style="gap:6px; margin-bottom:9px;" id="signalChips">
+        <span class="chip active" data-sig="ALL" onclick="setSigFilter('ALL')">Semua</span>
+        <span class="chip" data-sig="GC" onclick="setSigFilter('GC')">Golden Cross</span>
+        <span class="chip" data-sig="BULL" onclick="setSigFilter('BULL')">Bullish Swing / BSJP</span>
+        <span class="chip" data-sig="UPTREND" onclick="setSigFilter('UPTREND')">Uptrend</span>
+        <span class="chip" data-sig="PULLBACK" onclick="setSigFilter('PULLBACK')">Pullback / Oversold</span>
+        <span class="chip" data-sig="REBOUND" onclick="setSigFilter('REBOUND')">Rebound</span>
+        <span class="chip" data-sig="OVERBOUGHT" onclick="setSigFilter('OVERBOUGHT')">Overbought</span>
+        <span class="chip" data-sig="DEATH" onclick="setSigFilter('DEATH')">Death Cross / Downtrend</span>
+        <span class="chip" data-sig="FAV" onclick="setSigFilter('FAV')">★ Favorit Saja</span>
+      </div>
+
+      <!-- Filter & Sort Toolbar -->
+      <div class="grid grid-5" style="gap:8px; margin-bottom:10px;">
+        <div class="field">
+          <label>Cari Ticker</label>
+          <input id="fSearch" class="input mono" placeholder="cth: BBCA, TPIA..." oninput="renderRekapTable()" style="padding:5px 8px;">
+        </div>
+        <div class="field">
+          <label>Min Vol Ratio</label>
+          <select id="fVolRatio" class="select" onchange="renderRekapTable()" style="padding:5px 8px;">
+            <option value="0">Semua</option>
+            <option value="1.2">≥ 1.2x</option>
+            <option value="1.5">≥ 1.5x</option>
+            <option value="2.0">≥ 2.0x</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Posisi MA200</label>
+          <select id="fMa200" class="select" onchange="renderRekapTable()" style="padding:5px 8px;">
+            <option value="ALL">Semua</option>
+            <option value="ABOVE">Di Atas MA200</option>
+            <option value="BELOW">Di Bawah MA200</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Rentang RSI14</label>
+          <select id="fRsi" class="select" onchange="renderRekapTable()" style="padding:5px 8px;">
+            <option value="ALL">Semua</option>
+            <option value="OVERSOLD">Oversold (≤ 35)</option>
+            <option value="SWEET">Sweet Spot (45–70)</option>
+            <option value="OVERBOUGHT">Overbought (≥ 70)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Min Est. Nilai / Urutkan</label>
+          <div class="row" style="gap:4px; flex-wrap:nowrap;">
+            <select id="fMinVal" class="select" onchange="renderRekapTable()" style="padding:5px 6px;" title="Est. Nilai Transaksi (Close × AvgVol20)">
+              <option value="0">Semua Rp</option>
+              <option value="1000000000">≥ Rp 1M</option>
+              <option value="5000000000">≥ Rp 5M</option>
+              <option value="10000000000">≥ Rp 10M</option>
+            </select>
+            <select id="fSort" class="select" onchange="setSortFromDropdown(this.value)" style="padding:5px 6px;">
+              <option value="rank">Rank Sinyal</option>
+              <option value="ticker">Ticker A–Z</option>
+              <option value="chgPct">Chg% Tertinggi</option>
+              <option value="volRatio">Vol Ratio Tertinggi</option>
+              <option value="rsi_asc">RSI Terendah</option>
+              <option value="rsi_desc">RSI Tertinggi</option>
+              <option value="vsMa200">Vs MA200% Tertinggi</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Rekap_Sinyal Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="text-center" style="width:34px;" onclick="toggleSort('fav')" title="Favorit">★</th>
+              <th onclick="toggleSort('ticker')">Ticker</th>
+              <th onclick="toggleSort('tanggal')">Tanggal</th>
+              <th class="text-right" onclick="toggleSort('close')">Close</th>
+              <th class="text-right" onclick="toggleSort('chgPct')">Chg (%)</th>
+              <th class="text-right" onclick="toggleSort('ma5')">MA5 / MA10 / MA200</th>
+              <th class="text-right" onclick="toggleSort('vsMa200')">Vs MA200</th>
+              <th class="text-right" onclick="toggleSort('rsi14')">RSI14</th>
+              <th class="text-right" onclick="toggleSort('mfi14')">MFI14</th>
+              <th class="text-right" onclick="toggleSort('macdHist')">MACD Hist</th>
+              <th class="text-right" onclick="toggleSort('volume')">Vol / AvgVol20</th>
+              <th class="text-right" onclick="toggleSort('volRatio')">Vol Ratio</th>
+              <th onclick="toggleSort('rank')">Sinyal</th>
+              <th class="text-center">Aksi Cepat</th>
+            </tr>
+          </thead>
+          <tbody id="rekapBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Collapsible TradingView Mini Panel for Active Ticker -->
+    <div class="card">
+      <div class="row-between" style="margin-bottom:8px;">
+        <div class="row">
+          <strong style="color:#fff;">Panel Cepat Emiten Aktif: <span id="t1ActiveTicker" class="mono c-sky">BBCA</span></strong>
+          <a id="t1LinkSb" class="btn btn-xs" href="#" target="_blank" rel="noopener">Stockbit ↗</a>
+          <a id="t1LinkGf" class="btn btn-xs" href="#" target="_blank" rel="noopener">Google Finance ↗</a>
+          <a id="t1LinkIdx" class="btn btn-xs" href="#" target="_blank" rel="noopener">IDX ↗</a>
+        </div>
+        <button class="btn btn-xs" onclick="toggleTvMiniPanel()" id="btnTvMiniToggle">Tampilkan Widget TradingView</button>
+      </div>
+      <div id="favPillsRow" class="row" style="gap:5px; margin-bottom:8px;"></div>
+      <div id="tvMiniPanel" class="hidden">
+        <div class="grid grid-2">
+          <div class="tv-box" style="min-height:190px;" id="tvSymbolInfoWrap"></div>
+          <div class="tv-box" style="min-height:360px;" id="tvTaGaugeWrap"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: CHART & TEKNIKAL ==================== -->
+  <section id="tab2" class="tab-panel">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="row-between">
+        <div class="row">
+          <strong style="color:#fff;">Emiten: <span id="t2TickerLabel" class="mono c-sky">BBCA</span></strong>
+          <button id="btnModeCanvas" class="btn btn-sm btn-toggle active" onclick="setChartMode('CANVAS')">Custom Multi-Panel Canvas</button>
+          <button id="btnModeTv" class="btn btn-sm btn-toggle" onclick="setChartMode('TV')">TradingView Live Chart</button>
+        </div>
+        <div class="row" style="gap:5px;">
+          <button id="btnFetchOhlcv" class="btn btn-sm btn-bull" onclick="fetchOhlcvForTicker(activeTicker)">↻ Tarik OHLCV_<span id="btnFetchOhlcvLbl">BBCA</span> dari Sheets</button>
+          <a id="t2LinkSb" class="btn btn-xs" href="#" target="_blank" rel="noopener">Stockbit ↗</a>
+          <a id="t2LinkTv" class="btn btn-xs" href="#" target="_blank" rel="noopener">TradingView ↗</a>
+        </div>
+      </div>
+      <div id="t2FavStrip" class="row" style="gap:5px; margin-top:8px;"></div>
+    </div>
+
+    <!-- Custom Canvas Mode -->
+    <div id="chartCanvasWrap">
+      <div id="ohlcvStatusBanner" class="banner banner-amber">
+        <span id="ohlcvStatusText">Belum ada data OHLCV untuk emiten ini. Klik "Tarik OHLCV dari Sheets" atau gunakan Smart Paste di Tab 5.</span>
+        <button class="btn btn-xs btn-sky" onclick="switchTab('tab5')">Smart Paste OHLCV</button>
+      </div>
+
+      <div class="grid grid-canvas">
+        <div class="card">
+          <div class="row-between" style="margin-bottom:7px;">
+            <div class="row" style="gap:4px;">
+              <span class="c-muted" style="font-size:11px;">Overlay:</span>
+              <button class="btn btn-xs btn-toggle active" data-ov="ma5" onclick="toggleOv('ma5',this)">MA5</button>
+              <button class="btn btn-xs btn-toggle active" data-ov="ma10" onclick="toggleOv('ma10',this)">MA10</button>
+              <button class="btn btn-xs btn-toggle active" data-ov="ma200" onclick="toggleOv('ma200',this)">MA200</button>
+              <button class="btn btn-xs btn-toggle" data-ov="ema20" onclick="toggleOv('ema20',this)">EMA20</button>
+              <button class="btn btn-xs btn-toggle" data-ov="ema50" onclick="toggleOv('ema50',this)">EMA50</button>
+              <button class="btn btn-xs btn-toggle" data-ov="bb" onclick="toggleOv('bb',this)">BB(20,2)</button>
+              <button class="btn btn-xs btn-toggle active" data-ov="sr" onclick="toggleOv('sr',this)">Auto S&amp;R</button>
+            </div>
+            <div class="row" style="gap:4px;">
+              <button class="btn btn-xs" onclick="setCanvasBars(60)">60</button>
+              <button class="btn btn-xs" onclick="setCanvasBars(120)">120</button>
+              <button class="btn btn-xs" onclick="setCanvasBars(200)">200</button>
+              <button class="btn btn-xs" onclick="setCanvasBars(9999)">Semua</button>
+            </div>
+          </div>
+          <div class="row" style="gap:4px; margin-bottom:8px;">
+            <span class="c-muted" style="font-size:11px;">Sub-Panel:</span>
+            <button class="btn btn-xs btn-toggle active" data-pn="vol" onclick="togglePn('vol',this)">Vol+MA20</button>
+            <button class="btn btn-xs btn-toggle active" data-pn="macd" onclick="togglePn('macd',this)">MACD</button>
+            <button class="btn btn-xs btn-toggle active" data-pn="rsi" onclick="togglePn('rsi',this)">RSI(14)</button>
+            <button class="btn btn-xs btn-toggle active" data-pn="adx" onclick="togglePn('adx',this)">ADX(14)</button>
+            <button class="btn btn-xs btn-toggle" data-pn="mfi" onclick="togglePn('mfi',this)">MFI(14)</button>
+            <button class="btn btn-xs btn-toggle" data-pn="vosc" onclick="togglePn('vosc',this)">Vol Osc</button>
+            <button class="btn btn-xs btn-toggle" data-pn="ad" onclick="togglePn('ad',this)">A/D Line</button>
+          </div>
+          <div class="hud">
+            <span>Tgl: <strong id="hudDate">-</strong></span>
+            <span>O: <strong id="hudO">-</strong></span>
+            <span>H: <strong id="hudH">-</strong></span>
+            <span>L: <strong id="hudL">-</strong></span>
+            <span>C: <strong id="hudC">-</strong></span>
+            <span>Vol: <strong id="hudV">-</strong></span>
+            <span style="color:#fbbf24;">MA5: <strong id="hudMa5">-</strong></span>
+            <span style="color:#38bdf8;">MA10: <strong id="hudMa10">-</strong></span>
+            <span style="color:#a78bfa;">MA200: <strong id="hudMa200">-</strong></span>
+            <span>RSI: <strong id="hudRsi">-</strong></span>
+            <span>ADX: <strong id="hudAdx">-</strong></span>
+            <span>MFI: <strong id="hudMfi">-</strong></span>
+          </div>
+          <div class="canvas-wrap" id="canvasBox">
+            <canvas id="customCanvas"></canvas>
+          </div>
+        </div>
+
+        <div class="grid" style="align-content:start; gap:12px;">
+          <div class="card">
+            <h3 class="card-title">Skor Teknikal Swing &amp; BSJP</h3>
+            <div class="grid grid-2" style="gap:8px; margin-bottom:10px;">
+              <div class="kpi">
+                <div class="kpi-label">Swing Score</div>
+                <div id="csSwingScore" class="kpi-val c-bull">-</div>
+                <div class="progress" style="margin-top:4px;"><div id="csSwingBar" style="width:0%"></div></div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">BSJP Score</div>
+                <div id="csBsjpScore" class="kpi-val c-sky">-</div>
+                <div class="progress" style="margin-top:4px;"><div id="csBsjpBar" style="width:0%"></div></div>
+              </div>
+            </div>
+            <div id="csScoreNotes" class="grid" style="gap:6px; font-size:11.5px;"></div>
+          </div>
+
+          <div class="card">
+            <h3 class="card-title">Level Pivot Otomatis</h3>
+            <div class="grid grid-2" style="gap:8px; margin-bottom:10px;">
+              <div class="kpi"><div class="kpi-label">Close Terakhir</div><div id="csClose" class="kpi-val" style="font-size:15px;">-</div></div>
+              <div class="kpi"><div class="kpi-label">ATR(14)</div><div id="csAtr" class="kpi-val c-muted" style="font-size:15px;">-</div></div>
+              <div class="kpi"><div class="kpi-label">Support Pivot</div><div id="csSup" class="kpi-val c-bull" style="font-size:15px;">-</div></div>
+              <div class="kpi"><div class="kpi-label">Resistance Pivot</div><div id="csRes" class="kpi-val c-bear" style="font-size:15px;">-</div></div>
+            </div>
+            <button class="btn btn-sky" style="width:100%;" onclick="sendChartSetupToCalc()">Kirim Setup ke Kalkulator Risiko (Tab 3)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TradingView Live Chart Mode -->
+    <div id="chartTvWrap" class="hidden">
+      <div class="card" style="padding:10px;">
+        <div class="tv-box" style="height:620px;" id="tvAdvChartContainer"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: KALKULATOR RISIKO, LOT & DCA ==================== -->
+  <section id="tab3" class="tab-panel">
+    <div class="grid grid-calc">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2 class="card-title" style="margin:0;">Position Sizing &amp; Risk/Reward</h2>
+          <div class="row" style="gap:4px;">
+            <button class="btn btn-xs btn-toggle active" id="pSwing" onclick="applyCalcPreset('SWING')">Swing Trade</button>
+            <button class="btn btn-xs btn-toggle" id="pBsjp" onclick="applyCalcPreset('BSJP')">BSJP</button>
+            <button class="btn btn-xs btn-toggle" id="pUs" onclick="applyCalcPreset('US')">Global / US</button>
+          </div>
+        </div>
+
+        <div class="grid grid-2" style="gap:9px;">
+          <div class="field"><label>Kode Emiten</label><input id="cTicker" class="input mono" value="BBCA" oninput="this.value=this.value.toUpperCase();calcRisk();"></div>
+          <div class="field"><label>Modal (<span class="cCurr">Rp</span>)</label><input id="cCap" type="number" class="input mono" value="50000000" step="100000" oninput="saveCalcSettings();calcRisk();"></div>
+          <div class="field"><label>Risiko / Trade (%)</label><input id="cRiskPct" type="number" class="input mono" value="1.5" step="0.05" oninput="saveCalcSettings();calcRisk();"></div>
+          <div class="field"><label>Fee Beli / Jual (%)</label><div class="row" style="gap:4px;flex-wrap:nowrap;"><input id="cFeeBuy" type="number" step="0.01" class="input mono" value="0.15" oninput="saveCalcSettings();calcRisk();"><input id="cFeeSell" type="number" step="0.01" class="input mono" value="0.25" oninput="saveCalcSettings();calcRisk();"></div></div>
+          <div class="field"><label>Harga Entry</label><input id="cEntry" type="number" step="any" class="input mono" value="9850" oninput="calcRisk();"></div>
+          <div class="field"><label>Stop Loss (SL)</label><input id="cSl" type="number" step="any" class="input mono" value="9500" oninput="calcRisk();"></div>
+          <div class="field"><label>Target Profit 1 (TP1)</label><input id="cTp1" type="number" step="any" class="input mono" value="10350" oninput="calcRisk();"></div>
+          <div class="field"><label>Target Profit 2 (TP2)</label><input id="cTp2" type="number" step="any" class="input mono" value="10900" oninput="calcRisk();"></div>
+          <div class="field" style="grid-column:span 2;">
+            <label>Split Partial Take Profit (% di TP1 / sisanya di TP2)</label>
+            <input id="cSplit" type="range" min="0" max="100" step="10" value="50" oninput="document.getElementById('cSplitLbl').textContent=this.value+'% TP1 / '+(100-this.value)+'% TP2';calcRisk();" style="accent-color:var(--bull);">
+            <div id="cSplitLbl" class="mono c-muted" style="font-size:11px;">50% TP1 / 50% TP2</div>
+          </div>
+        </div>
+
+        <div id="cTickWarn" class="banner banner-amber hidden" style="margin-top:10px; margin-bottom:0; padding:7px 10px;">
+          <span>Harga belum sesuai fraksi BEI.</span>
+          <button class="btn btn-xs btn-sky" onclick="snapIdxTicks()">Bulatkan Fraksi</button>
+        </div>
+        <div id="cLogicWarn" class="banner banner-bear hidden" style="margin-top:10px; margin-bottom:0; padding:7px 10px;"></div>
+
+        <button class="btn btn-bull" style="width:100%; margin-top:12px;" onclick="sendCalcToJournal()">Kirim ke Jurnal Trade (Tab 4)</button>
+      </div>
+
+      <div class="grid" style="align-content:start; gap:12px;">
+        <div class="grid grid-3">
+          <div class="kpi"><div class="kpi-label">Ukuran Posisi Maks</div><div id="oLot" class="kpi-val c-sky">-</div><div id="oShares" class="kpi-sub">-</div></div>
+          <div class="kpi"><div class="kpi-label">Nilai Beli (+Fee)</div><div id="oBuyVal" class="kpi-val" style="font-size:16px;">-</div><div id="oCashLeft" class="kpi-sub">-</div></div>
+          <div class="kpi"><div class="kpi-label">Break-Even Price</div><div id="oBep" class="kpi-val c-amber" style="font-size:16px;">-</div><div class="kpi-sub">Sudah termasuk fee</div></div>
+          <div class="kpi"><div class="kpi-label">Rugi Bersih Jika SL</div><div id="oRiskNet" class="kpi-val c-bear" style="font-size:16px;">-</div><div id="oRiskModal" class="kpi-sub">-</div></div>
+          <div class="kpi"><div class="kpi-label">Profit Bersih Partial TP</div><div id="oRewNet" class="kpi-val c-bull" style="font-size:16px;">-</div><div id="oRewModal" class="kpi-sub">-</div></div>
+          <div class="kpi"><div class="kpi-label">Net Risk : Reward</div><div id="oRr" class="kpi-val" style="font-size:16px;">-</div><div id="oRrBadge"></div></div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">Visualisasi Level Harga (SL — Entry — TP1 — TP2)</h3>
+          <div class="ladder-wrap">
+            <div class="ladder-bar">
+              <div id="lRisk" style="background:var(--bear); width:25%;"></div>
+              <div id="lTp1" style="background:var(--sky); width:37%;"></div>
+              <div id="lTp2" style="background:var(--bull); width:38%;"></div>
+            </div>
+            <div id="lMarks" style="position:relative; height:0;"></div>
+          </div>
+        </div>
+
+        <!-- Integrated DCA 5 Stages -->
+        <div class="card">
+          <div class="row-between" style="margin-bottom:8px;">
+            <h3 class="card-title" style="margin:0;">Kalkulator DCA 5 Tahap</h3>
+            <span class="c-muted" style="font-size:11px;">1 lot = 100 lembar</span>
+          </div>
+          <div class="table-wrap" style="margin-bottom:10px;">
+            <table>
+              <thead><tr><th>Tahap</th><th>Harga Beli</th><th>Jumlah Lot</th><th class="text-right">Subtotal (+Fee)</th></tr></thead>
+              <tbody id="dcaRows"></tbody>
+            </table>
+          </div>
+          <div class="grid grid-4" style="gap:8px;">
+            <div class="kpi"><div class="kpi-label">Weighted Avg Price</div><div id="dAvg" class="kpi-val c-sky" style="font-size:15px;">-</div></div>
+            <div class="kpi"><div class="kpi-label">Total Lot / Lembar</div><div id="dLot" class="kpi-val" style="font-size:15px;">-</div><div id="dShares" class="kpi-sub">-</div></div>
+            <div class="kpi"><div class="kpi-label">Total Modal (+Fee)</div><div id="dModal" class="kpi-val" style="font-size:15px;">-</div><div id="dBep" class="kpi-sub">-</div></div>
+            <div class="kpi"><div class="kpi-label">Harga Sekarang</div><input id="dCurrPrice" type="number" class="input mono" value="9850" style="padding:3px 6px; font-size:12px;" oninput="calcDca()"><div id="dUnreal" class="kpi-sub">-</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: CHECKLIST & JURNAL TRADE ==================== -->
+  <section id="tab4" class="tab-panel">
+    <div class="grid grid-4" style="margin-bottom:12px;">
+      <div class="kpi"><div class="kpi-label">Win Rate</div><div id="jWr" class="kpi-val c-bull">-</div><div id="jWrSub" class="kpi-sub">0 closed</div></div>
+      <div class="kpi"><div class="kpi-label">Total Net P/L</div><div id="jPnl" class="kpi-val">Rp 0</div><div class="kpi-sub">Setelah fee</div></div>
+      <div class="kpi"><div class="kpi-label">Open Positions</div><div id="jOpen" class="kpi-val c-sky">0</div><div class="kpi-sub">Sedang berjalan</div></div>
+      <div class="kpi"><div class="kpi-label">Profit Factor</div><div id="jPf" class="kpi-val c-amber">-</div><div class="kpi-sub">Gross Win / Gross Loss</div></div>
+    </div>
+
+    <div class="grid grid-journal">
+      <div class="card">
+        <div class="row-between" style="margin-bottom:8px;">
+          <h2 class="card-title" style="margin:0;">Pre-Trade Checklist</h2>
+          <button class="btn btn-xs" onclick="resetChk()">Reset</button>
+        </div>
+        <div style="margin-bottom:10px;">
+          <div class="row-between" style="font-size:11px; margin-bottom:4px;">
+            <span class="c-muted">Kesiapan Eksekusi:</span>
+            <span id="chkBadge" class="badge b-amber">0/7</span>
+          </div>
+          <div class="progress"><div id="chkBar" style="width:0%"></div></div>
+        </div>
+        <div id="chkContainer" class="grid" style="gap:6px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div>
+            <h2 class="card-title" style="margin:0;">Jurnal Trade CRUD</h2>
+            <p class="card-sub" style="margin:0;">Tersimpan lokal di browser (<code>localStorage</code>).</p>
+          </div>
+          <div class="row" style="gap:5px;">
+            <button class="btn btn-xs" onclick="exportJournalCsv()">Export CSV</button>
+            <button class="btn btn-xs" onclick="exportJournalJson()">Backup JSON</button>
+            <label class="btn btn-xs" style="cursor:pointer;">Import JSON<input type="file" accept=".json" class="hidden" onchange="importJournalJson(event)"></label>
+          </div>
+        </div>
+
+        <form onsubmit="submitJournal(event)" class="grid grid-5" style="gap:7px; background:var(--bg-elev); border:1px solid var(--border); padding:10px; border-radius:9px; margin-bottom:10px;">
+          <input id="jfTicker" class="input mono" placeholder="Kode" required>
+          <select id="jfStrat" class="select"><option value="Swing">Swing</option><option value="BSJP">BSJP</option><option value="DCA">DCA</option></select>
+          <input id="jfDateIn" type="date" class="input mono" title="Tanggal Entry">
+          <input id="jfEntry" type="number" step="any" class="input mono" placeholder="Entry" required>
+          <input id="jfLot" type="number" class="input mono" placeholder="Lot" value="10" required>
+          <input id="jfSl" type="number" step="any" class="input mono" placeholder="SL" required>
+          <input id="jfTp" type="number" step="any" class="input mono" placeholder="TP" required>
+          <input id="jfDateOut" type="date" class="input mono" title="Tanggal Exit (opsional)">
+          <input id="jfExit" type="number" step="any" class="input mono" placeholder="Exit (opsional)">
+          <select id="jfStatus" class="select"><option value="Open">Open</option><option value="Win">Win</option><option value="Loss">Loss</option><option value="BE">BE</option></select>
+          <input id="jfNote" class="input" placeholder="Catatan trade / broker summary..." style="grid-column:span 4;">
+          <button type="submit" class="btn btn-bull">+ Simpan</button>
+        </form>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ticker</th><th>Strat</th><th>Tgl In</th><th class="text-right">Entry/SL/TP</th>
+                <th class="text-right">Lot</th><th class="text-right">Exit</th><th>Status</th>
+                <th class="text-right">Net P/L</th><th>Catatan</th><th class="text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="journalBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: HUB DATA & PENGATURAN ==================== -->
+  <section id="tab5" class="tab-panel">
+    <div class="grid grid-2" style="margin-bottom:14px;">
+      <!-- Main Google Sheets Web App Configuration -->
+      <div class="card">
+        <h2 class="card-title">Koneksi Google Sheets Web App (<code>Rekap_Sinyal</code> &amp; <code>OHLCV_*</code>)</h2>
+        <p class="card-sub">Menggunakan simple GET tanpa custom header agar bebas CORS preflight di Google Apps Script.</p>
+
+        <div class="grid" style="gap:9px;">
+          <div class="field">
+            <label>Web App URL (<code>/exec</code>) atau Publish-to-Web CSV URL</label>
+            <input id="cfgUrl" class="input mono" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" oninput="syncUrlInputs(this.value)">
+          </div>
+          <div class="grid grid-3" style="gap:8px;">
+            <div class="field">
+              <label>Nama Sheet Rekap</label>
+              <input id="cfgSheet" class="input mono" value="Rekap_Sinyal" onchange="saveSettings()">
+            </div>
+            <div class="field">
+              <label>Prefix Sheet OHLCV</label>
+              <input id="cfgPrefix" class="input mono" value="OHLCV_" onchange="saveSettings()">
+            </div>
+            <div class="field">
+              <label>Mode Sync</label>
+              <select id="cfgMode" class="select" onchange="syncModeSelects(this.value)">
+                <option value="apps_script_json">Apps Script JSON</option>
+                <option value="apps_script_csv">Apps Script CSV</option>
+                <option value="publish_csv">Publish to Web CSV</option>
+              </select>
+            </div>
+          </div>
+          <div class="row-between">
+            <div class="field" style="flex:1;">
+              <label>Interval Auto-Sync</label>
+              <select id="cfgInterval" class="select" onchange="setAutoSyncInterval(this.value)">
+                <option value="manual">Manual saja</option>
+                <option value="5">Setiap 5 menit</option>
+                <option value="15">Setiap 15 menit</option>
+                <option value="30">Setiap 30 menit</option>
+              </select>
+            </div>
+            <label class="row" style="gap:6px; padding-top:18px; cursor:pointer;">
+              <input type="checkbox" id="cfgAutoOnLoad" onchange="saveSettings()" style="accent-color:var(--bull);">
+              <span style="font-size:12px;">Auto-sync saat halaman dibuka</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px; gap:6px;">
+          <button class="btn btn-bull btn-sm" onclick="syncRekapSinyal('manual')">Uji Koneksi &amp; Sync Rekap</button>
+          <button class="btn btn-sky btn-sm" onclick="fetchOhlcvForTicker(activeTicker, true)">Uji Tarik OHLCV_<span id="cfgTestTicker">BBCA</span></button>
+          <button class="btn btn-sm" onclick="loadDemoRekap()">Muat Data Contoh (Demo)</button>
+          <button class="btn btn-sm btn-bear" onclick="clearRekapCache()">Hapus Cache Rekap</button>
+        </div>
+
+        <div class="banner banner-info" style="margin-top:12px; margin-bottom:0; font-size:11.5px;">
+          <span><strong>Tip jika terblokir sandbox preview:</strong> Unduh file HTML tunggal ini lalu klik dua kali untuk membukanya langsung di Chrome / Edge / Firefox. Untuk penggunaan offline cepat, pakai tombol <strong>Paste JSON/CSV</strong>.</span>
+        </div>
+      </div>
+
+      <!-- Diagnostic Log & Endpoint Examples -->
+      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <h2 class="card-title">Log Diagnostik Live</h2>
+          <pre id="diagLog" class="log-box">Siap. Belum ada permintaan sync dijalankan.</pre>
+        </div>
+        <div>
+          <button class="btn btn-xs" onclick="document.getElementById('refSnippetWrap').classList.toggle('hidden')">Tampilkan / Sembunyikan Contoh Endpoint &amp; <code>doGet(e)</code></button>
+          <div id="refSnippetWrap" class="hidden" style="margin-top:8px;">
+            <div class="row-between" style="margin-bottom:4px;">
+              <span class="c-muted" style="font-size:11px;">Contoh URL: <code>?sheet=Rekap_Sinyal</code> • <code>?sheet=OHLCV_TPIA&amp;format=csv</code></span>
+              <button class="btn btn-xs btn-sky" onclick="copyText(APPS_SCRIPT_REF,'Contoh Apps Script disalin!')">Salin Referensi</button>
+            </div>
+            <pre id="refSnippetBox" class="code-box"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <!-- Smart Paste OHLCV -->
+      <div class="card">
+        <h2 class="card-title">Smart Paste Instan OHLCV (untuk Chart Canvas Tab 2)</h2>
+        <p class="card-sub">Tempel data <code>Date, Open, High, Low, Close, Volume</code> dari Excel/Sheets/Stockbit/CSV (auto-detect tab/koma/titik-koma).</p>
+        <div class="row" style="margin-bottom:8px;">
+          <input id="pasteOhlcvTicker" class="input mono" value="BBCA" style="width:110px;" oninput="this.value=this.value.toUpperCase()">
+          <button class="btn btn-sm btn-sky" onclick="parsePasteOhlcv()">Muat ke Chart Canvas</button>
+          <button class="btn btn-xs" onclick="downloadOhlcvTemplate()">Template CSV</button>
+        </div>
+        <textarea id="pasteOhlcvText" class="textarea" rows="6" placeholder="2026-12-22  9800  9900  9750  9850  42500000&#10;2026-12-23  9850  9950  9800  9900  45100000"></textarea>
+      </div>
+
+      <!-- Full State Backup -->
+      <div class="card">
+        <h2 class="card-title">Backup &amp; Reset Aplikasi</h2>
+        <p class="card-sub">Ekspor/impor seluruh pengaturan URL, daftar favorit, checklist, jurnal trade, dan cache lokal dalam satu file JSON.</p>
+        <div id="storageStats" class="kpi" style="margin-bottom:10px; font-size:12px;">-</div>
+        <div class="row">
+          <button class="btn btn-sm btn-indigo" onclick="exportFullState()">Export Full Backup (.json)</button>
+          <label class="btn btn-sm" style="cursor:pointer;">Import Backup (.json)<input type="file" accept=".json" class="hidden" onchange="importFullState(event)"></label>
+          <button class="btn btn-sm btn-bear" onclick="resetAllState()">Reset Semua Data</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  IDX Swing Terminal Pro v2 • Seluruh waktu dalam <strong>WIB (Asia/Jakarta)</strong> • Disclaimer: Alat bantu analisa teknikal &amp; manajemen risiko, bukan rekomendasi beli/jual. Selalu konfirmasi orderbook, Bandarmology, dan Foreign Flow di sekuritas.
+</footer>
+
+<script>
+'use strict';
+
+/* ============================================================================
+   1. CONSTANTS, SECURITY HELPERS & STORAGE
+   ============================================================================ */
+const LS = {
+  CFG: 'idxp2_cfg',
+  REKAP: 'idxp2_rekap_cache',
+  FAVS: 'idxp2_favs',
+  CHK: 'idxp2_chk',
+  JOURNAL: 'idxp2_journal',
+  CALC: 'idxp2_calc',
+  ACTIVE: 'idxp2_active_ticker',
+  TAPE: 'idxp2_show_tape'
+};
+
+const IDX_SECTORS = {
+  BBCA:'Bank', BBRI:'Bank', BMRI:'Bank', BBNI:'Bank', BBTN:'Bank', BRIS:'Bank', ARTO:'Bank',
+  TLKM:'Telco', ISAT:'Telco', EXCL:'Telco',
+  ASII:'Otomotif/Konglo', UNTR:'Alat Berat', TPIA:'Petrokimia', BRPT:'Petrokimia', BREN:'Energi',
+  MBMA:'Nikel', ANTM:'Tambang', INCO:'Nikel', NCKL:'Nikel', MDKA:'Tambang', AMMN:'Tambang', BRMS:'Emas',
+  ADRO:'Batubara', PTBA:'Batubara', ITMG:'Batubara', HRUM:'Batubara', CUAN:'Energi', PGEO:'Energi',
+  MEDC:'Migas', PGAS:'Gas', ENRG:'Migas', ELSA:'Migas', AKRA:'Energi/Dist',
+  ICBP:'Consumer', INDF:'Consumer', UNVR:'Consumer', KLBF:'Farmasi', AMRT:'Ritel', MAPI:'Ritel', ACES:'Ritel', ERAA:'Ritel',
+  GOTO:'Tekno', BUKA:'Tekno', EMTK:'Tekno',
+  CPIN:'Poultry', JPFA:'Poultry', SMGR:'Semen', INTP:'Semen',
+  CTRA:'Properti', BSDE:'Properti', PWON:'Properti', SMRA:'Properti', BKSL:'Properti',
+  JSMR:'Tol', FILM:'Media'
+};
+const POPULAR_IDX = Object.keys(IDX_SECTORS);
+
+const CHECKLIST_ITEMS = [
+  'Trend vs MA200 & MA5/10 sesuai strategi',
+  'Volume Konfirmasi (≥ 1.2x–1.5x AvgVol20)',
+  'RSI / MFI tidak overbought ekstrem',
+  'Bandarmology / Broker Summary (cek manual Stockbit/sekuritas: akumulasi Top 1/3/5)',
+  'Foreign Flow (cek manual Net Foreign Buy / distribusi asing)',
+  'Risk/Reward ≥ 1:2 & batas risiko sesuai aturan',
+  'Cek jadwal Corporate Action / dividen / UMA / suspensi'
+];
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+function cleanTicker(v) {
+  return String(v || '').trim().toUpperCase().replace(/^IDX:/i, '').replace(/\.JK$/i, '').replace(/[^A-Z0-9]/g, '');
+}
+function safeGet(k, def) {
+  try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : def; } catch { return def; }
+}
+function safeSet(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('localStorage penuh atau tidak tersedia.', 'warn'); }
+}
+function safeDel(k) {
+  try { localStorage.removeItem(k); } catch {}
+}
+function toast(msg, type = 'info') {
+  const box = document.getElementById('toastBox');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 3400);
+}
+function copyText(text, msg = 'Disalin!') {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast(msg, 'ok')).catch(() => fallbackCopy(text, msg));
+  } else fallbackCopy(text, msg);
+}
+function fallbackCopy(text, msg) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast(msg, 'ok'); } catch { toast('Gagal menyalin.', 'err'); }
+  ta.remove();
+}
+function downloadFile(name, content, mime) {
+  const blob = new Blob([content], { type: mime + ';charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+function todayWibYmd() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta', year:'numeric', month:'2-digit', day:'2-digit' }).format(new Date());
+}
+function nowWibStr() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false }).format(new Date());
+}
+
+/* ============================================================================
+   2. ROBUST NUMBER, DATE, URL & SCHEMA PARSERS
+   ============================================================================ */
+function toNum(val) {
+  if (typeof val === 'number') return isFinite(val) ? val : NaN;
+  if (val === null || val === undefined) return NaN;
+  let s = String(val).trim();
+  if (!s || s === '-' || s === '—' || s === '#N/A' || s === 'null') return NaN;
+  s = s.replace(/[%xX\s]|Rp/gi, '');
+  if (!s) return NaN;
+  const hasC = s.includes(','), hasD = s.includes('.');
+  if (hasC && hasD) {
+    if (s.lastIndexOf(',') > s.lastIndexOf('.')) s = s.replace(/\./g, '').replace(',', '.'); // ID: 1.234,56
+    else s = s.replace(/,/g, ''); // US: 1,234.56
+  } else if (hasC) {
+    if (/^-?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
+    else s = s.replace(',', '.');
+  } else if (hasD) {
+    if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  }
+  const n = Number(s);
+  return isFinite(n) ? n : NaN;
+}
+
+function parseDateStr(raw) {
+  if (!raw) return '';
+  if (raw instanceof Date && !isNaN(raw.getTime())) return raw.toISOString().slice(0, 10);
+  const s = String(raw).trim().replace(/^["']|["']$/g, '').split(/\s+/)[0];
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if (m) {
+    const a = parseInt(m[1], 10), b = parseInt(m[2], 10), y = m[3];
+    const mo = a > 12 ? b : (b > 12 ? a : b);
+    const da = a > 12 ? a : (b > 12 ? b : a);
+    return `${y}-${String(mo).padStart(2,'0')}-${String(da).padStart(2,'0')}`;
+  }
+  const d = new Date(raw);
+  return isNaN(d.getTime()) ? s : d.toISOString().slice(0, 10);
+}
+
+function validateWebUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) throw new Error('URL Web App belum diisi.');
+  let u;
+  try { u = new URL(s); } catch { throw new Error('Format URL tidak valid. Pastikan diawali https://'); }
+  const okProto = u.protocol === 'https:' || (u.protocol === 'http:' && (u.hostname === 'localhost' || u.hostname === '127.0.0.1'));
+  if (!okProto) throw new Error('Hanya URL https:// (atau http://localhost) yang diizinkan.');
+  return u;
+}
+
+function buildRekapUrl(baseUrl, sheetName, mode) {
+  const u = validateWebUrl(baseUrl);
+  if (mode === 'publish_csv') return u.toString();
+  u.searchParams.set('sheet', sheetName || 'Rekap_Sinyal');
+  if (mode === 'apps_script_csv') u.searchParams.set('format', 'csv');
+  else u.searchParams.delete('format');
+  return u.toString();
+}
+
+function normKey(k) {
+  return String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function getAliasVal(obj, aliases) {
+  for (const a of aliases) {
+    if (obj[a] !== undefined && obj[a] !== null) return obj[a];
+  }
+  return '';
+}
+
+function signalRankFromLabel(sig) {
+  const s = String(sig || '').toUpperCase();
+  if (s.includes('GOLDEN CROSS + VOL')) return 1;
+  if (s.includes('GOLDEN CROSS (MA5/10)')) return 2;
+  if (s.includes('BULLISH SWING')) return 3;
+  if (s.includes('PULLBACK')) return 4;
+  if (s.includes('UPTREND (HOLD)')) return 5;
+  if (s.includes('GOLDEN CROSS (NO MA200)')) return 6;
+  if (s.includes('UPTREND PENDEK')) return 7;
+  if (s.includes('KONSOLIDASI')) return 7;
+  if (s.includes('OVERBOUGHT')) return 8;
+  if (s.includes('REBOUND')) return 9;
+  if (s.includes('OVERSOLD (WAIT)')) return 10;
+  if (s.includes('SIDEWAYS')) return 10;
+  if (s.includes('DEATH CROSS (NO MA200)')) return 11;
+  if (s.includes('DEATH CROSS')) return 12;
+  if (s.includes('DOWNTREND')) return 13;
+  return 99;
+}
+
+function normalizeRekapRow(rawObj) {
+  const map = {};
+  Object.keys(rawObj || {}).forEach(k => { map[normKey(k)] = rawObj[k]; });
+  const ticker = cleanTicker(getAliasVal(map, ['ticker','kode','symbol','emiten']));
+  if (!ticker) return null;
+  const sinyal = String(getAliasVal(map, ['sinyal','signal','status','rekomendasi']) || '').trim();
+  const close = toNum(getAliasVal(map, ['close','harga','price','last']));
+  const avgVol20 = toNum(getAliasVal(map, ['avgvol20','volma20','avgvol','avgvolume20']));
+  return {
+    ticker,
+    tanggal: parseDateStr(getAliasVal(map, ['tanggal','date','tgl'])),
+    close,
+    chgPct: toNum(getAliasVal(map, ['chg','chgpct','changepct','change'])),
+    ma5: toNum(getAliasVal(map, ['ma5','sma5'])),
+    ma10: toNum(getAliasVal(map, ['ma10','sma10'])),
+    ma200: toNum(getAliasVal(map, ['ma200','sma200'])),
+    vsMa200: toNum(getAliasVal(map, ['vsma200','vsma200pct'])),
+    rsi14: toNum(getAliasVal(map, ['rsi14','rsi'])),
+    mfi14: toNum(getAliasVal(map, ['mfi14','mfi'])),
+    macdHist: toNum(getAliasVal(map, ['macdhist','macdhistogram','macd'])),
+    volume: toNum(getAliasVal(map, ['volume','vol'])),
+    avgVol20,
+    volRatio: toNum(getAliasVal(map, ['volratio','volumeratio','vr'])),
+    sinyal: sinyal || 'NO SIGNAL',
+    rank: signalRankFromLabel(sinyal),
+    estVal: (isFinite(close) && isFinite(avgVol20)) ? close * avgVol20 : 0
+  };
+}
+
+function parseCsvLines(text) {
+  const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter(l => l.trim().length > 0);
+  if (!lines.length) return [];
+  const first = lines[0];
+  const delim = first.includes('\t') ? '\t' : (first.split(';').length > first.split(',').length ? ';' : ',');
+  return lines.map(line => {
+    const out = []; let cur = ''; let inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+        else inQ = !inQ;
+      } else if (ch === delim && !inQ) { out.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur.trim());
+    return out;
+  });
+}
+
+function parseRekapPayload(rawText) {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) throw new Error('Respons kosong.');
+  if (trimmed.startsWith('<!DOCTYPE html') || trimmed.toLowerCase().includes('<html')) {
+    throw new Error('Diterima halaman HTML (kemungkinan halaman login Google). Pastikan Web App di-deploy dengan akses "Anyone".');
+  }
+  let updatedAt = nowWibStr(), sheet = cfg.sheetName || 'Rekap_Sinyal', cols = [], rawRows = [];
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    let json;
+    try { json = JSON.parse(trimmed); } catch { throw new Error('Format JSON tidak valid.'); }
+    if (json && json.error) throw new Error('Sheet error: ' + json.error);
+    if (Array.isArray(json)) rawRows = json;
+    else if (json && Array.isArray(json.data)) {
+      rawRows = json.data;
+      if (json.updatedAt) updatedAt = String(json.updatedAt);
+      if (json.sheet) sheet = String(json.sheet);
+    } else throw new Error('JSON tidak memiliki array "data".');
+    if (rawRows.length) cols = Object.keys(rawRows[0]);
+  } else {
+    const matrix = parseCsvLines(trimmed);
+    if (matrix.length < 2) throw new Error('Data CSV/TSV minimal butuh 1 baris header dan 1 baris data.');
+    cols = matrix[0];
+    rawRows = matrix.slice(1).map(row => {
+      const obj = {};
+      cols.forEach((h, idx) => { obj[h] = row[idx] ?? ''; });
+      return obj;
+    });
+  }
+  const rows = rawRows.map(normalizeRekapRow).filter(Boolean);
+  if (!rows.length) throw new Error('Tidak ada baris emiten valid yang dapat dibaca (cek header Ticker / isi sheet).');
+  return { rows, updatedAt, sheet, cols };
+}
+
+function parseOhlcvPayload(rawText) {
+  const trimmed = String(rawText || '').trim();
+  if (!trimmed) throw new Error('Respons OHLCV kosong.');
+  if (trimmed.startsWith('<!DOCTYPE html') || trimmed.toLowerCase().includes('<html')) {
+    throw new Error('Diterima halaman HTML login Google. Pastikan akses Web App = "Anyone".');
+  }
+  let bars = [];
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    const json = JSON.parse(trimmed);
+    if (json && json.error) throw new Error(json.error);
+    const arr = Array.isArray(json) ? json : (Array.isArray(json.data) ? json.data : []);
+    bars = arr.map(r => {
+      const m = {}; Object.keys(r).forEach(k => m[normKey(k)] = r[k]);
+      const d = parseDateStr(getAliasVal(m, ['date','tanggal','tgl']));
+      const o = toNum(getAliasVal(m, ['open','o']));
+      const h = toNum(getAliasVal(m, ['high','h']));
+      const l = toNum(getAliasVal(m, ['low','l']));
+      const c = toNum(getAliasVal(m, ['close','c']));
+      const v = toNum(getAliasVal(m, ['volume','vol','v']));
+      if (!d || !isFinite(c)) return null;
+      return { date: d, open: isFinite(o)?o:c, high: isFinite(h)?h:c, low: isFinite(l)?l:c, close: c, volume: isFinite(v)&&v>=0?v:0 };
+    }).filter(Boolean);
+  } else {
+    const matrix = parseCsvLines(trimmed);
+    for (const r of matrix) {
+      if (r.length < 5) continue;
+      const d = parseDateStr(r[0]);
+      const o = toNum(r[1]), h = toNum(r[2]), l = toNum(r[3]), c = toNum(r[4]), v = toNum(r[5]);
+      if (!d || !isFinite(c)) continue;
+      bars.push({ date: d, open: isFinite(o)?o:c, high: isFinite(h)?h:c, low: isFinite(l)?l:c, close: c, volume: isFinite(v)&&v>=0?v:0 });
+    }
+  }
+  bars.sort((a, b) => a.date.localeCompare(b.date));
+  if (bars.length < 5) throw new Error('Bar OHLCV valid kurang dari 5.');
+  return bars;
+}
+
+/* ============================================================================
+   3. FORMATTERS & BEI TICK HELPERS
+   ============================================================================ */
+function fmtRp(v) {
+  if (!isFinite(v)) return '-';
+  return (v < 0 ? '-' : '') + 'Rp ' + Math.round(Math.abs(v)).toLocaleString('id-ID');
+}
+function fmtNum(v, d = 0) {
+  if (!isFinite(v)) return '-';
+  return Number(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function fmtCompactVol(v) {
+  if (!isFinite(v) || v <= 0) return '-';
+  if (v >= 1e9) return (v / 1e9).toFixed(1) + 'B';
+  if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M';
+  if (v >= 1e3) return (v / 1e3).toFixed(0) + 'K';
+  return String(Math.round(v));
+}
+function getIdxTick(p) { return p < 200 ? 1 : p < 500 ? 2 : p < 2000 ? 5 : p < 5000 ? 10 : 25; }
+function roundIdxTick(p) { if (!isFinite(p) || p <= 0) return 0; const t = getIdxTick(p); return Math.max(t, Math.round(p / t) * t); }
+function isIdxTickOk(p) { if (!isFinite(p) || p <= 0) return true; return Math.abs(Math.round(p) % getIdxTick(p)) === 0; }
+
+/* ============================================================================
+   4. GLOBAL STATE
+   ============================================================================ */
+let cfg = Object.assign({
+  webAppUrl: '',
+  sheetName: 'Rekap_Sinyal',
+  ohlcvPrefix: 'OHLCV_',
+  mode: 'apps_script_json',
+  interval: 'manual',
+  autoOnLoad: false
+}, safeGet(LS.CFG, {}));
+
+let rekapState = { rows: [], source: 'BELUM SYNC', updatedAt: '', latestDate: '' };
+let ohlcvSessionCache = {}; // { TICKER: { bars, source, fetchedAt } }
+let activeTicker = cleanTicker(safeGet(LS.ACTIVE, 'BBCA')) || 'BBCA';
+let favs = safeGet(LS.FAVS, ['BBCA','TPIA','MBMA','BKSL','ANTM']);
+let sigFilter = 'ALL';
+let sortState = { key: 'rank', dir: 'asc' };
+let chartMode = 'CANVAS';
+let canvasOv = { ma5: true, ma10: true, ma200: true, ema20: false, ema50: false, bb: false, sr: true };
+let canvasPn = { vol: true, macd: true, rsi: true, adx: true, mfi: false, vosc: false, ad: false };
+let canvasBarsCount = 120;
+let canvasHoverIdx = -1;
+let customPivot = null;
+let autoSyncTimer = null;
+let showTape = safeGet(LS.TAPE, true);
+let calcPreset = 'SWING';
+let tvMiniLoaded = false;
+
+/* ============================================================================
+   5. HEADER, CLOCK, DIAGNOSTIC LOG & TABS
+   ============================================================================ */
+function appendDiag(msg) {
+  const el = document.getElementById('diagLog');
+  const line = `[${nowWibStr().slice(11)}] ${msg}`;
+  el.textContent = el.textContent.startsWith('Siap.') ? line : (line + '\n' + el.textContent).slice(0, 4000);
+}
+
+function updateClockAndMarket() {
+  const now = new Date();
+  document.getElementById('hdrClock').textContent = new Intl.DateTimeFormat('id-ID', {
+    timeZone: 'Asia/Jakarta', weekday:'short', day:'2-digit', month:'short', year:'numeric',
+    hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false
+  }).format(now) + ' WIB';
+
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone:'Asia/Jakarta', weekday:'short', hour:'2-digit', minute:'2-digit', hour12:false }).formatToParts(now);
+  const wd = parts.find(p => p.type === 'weekday')?.value || '';
+  const hh = parseInt(parts.find(p => p.type === 'hour')?.value || '0', 10);
+  const mm = parseInt(parts.find(p => p.type === 'minute')?.value || '0', 10);
+  const mins = hh * 60 + mm;
+  const isWknd = (wd === 'Sat' || wd === 'Sun'), isFri = (wd === 'Fri');
+  let txt = 'Tutup', dot = 'dot-bear';
+  if (isWknd) { txt = 'Tutup / Akhir Pekan'; dot = 'dot-bear'; }
+  else if (mins >= 525 && mins <= 539) { txt = 'Pre-Opening'; dot = 'dot-amber'; }
+  else if (mins >= 540 && mins <= (isFri ? 690 : 720)) { txt = 'Sesi 1 Buka'; dot = 'dot-bull'; }
+  else if (mins > (isFri ? 690 : 720) && mins < (isFri ? 840 : 810)) { txt = 'Istirahat'; dot = 'dot-amber'; }
+  else if (mins >= (isFri ? 840 : 810) && mins <= 949) { txt = 'Sesi 2 Buka'; dot = 'dot-bull'; }
+  else if (mins >= 950 && mins <= 975) { txt = 'Post-Closing'; dot = 'dot-amber'; }
+  document.getElementById('hdrMarketText').textContent = txt;
+  document.getElementById('hdrMarketDot').className = 'dot ' + dot;
+}
+
+function updateSourceBadge() {
+  const s = rekapState.source;
+  const dot = document.getElementById('hdrSrcDot');
+  const badge = document.getElementById('hdrSrcBadge');
+  const meta = document.getElementById('hdrSrcMeta');
+  badge.textContent = s;
+  if (s === 'LIVE SHEETS') dot.className = 'dot dot-bull';
+  else if (s === 'CACHE LOKAL') dot.className = 'dot dot-amber';
+  else if (s === 'PASTE MANUAL') dot.className = 'dot dot-sky';
+  else dot.className = 'dot dot-muted';
+  meta.textContent = rekapState.latestDate ? `(${rekapState.latestDate})` : '';
+  document.getElementById('btnQuickSync').classList.toggle('hidden', !cfg.webAppUrl);
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === id));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+  if (id === 'tab2') {
+    if (chartMode === 'TV') loadTvAdvChart();
+    else setTimeout(renderCanvasAndScore, 20);
+  } else if (id === 'tab5') {
+    updateStorageStats();
+  }
+}
+
+function syncUrlInputs(val) {
+  cfg.webAppUrl = val.trim();
+  document.getElementById('inlineUrlInput').value = val;
+  document.getElementById('cfgUrl').value = val;
+  saveSettings();
+  updateSourceBadge();
+}
+function syncModeSelects(val) {
+  cfg.mode = val;
+  document.getElementById('inlineModeSelect').value = val;
+  document.getElementById('cfgMode').value = val;
+  saveSettings();
+}
+function saveSettings() {
+  cfg.sheetName = (document.getElementById('cfgSheet').value || 'Rekap_Sinyal').trim();
+  cfg.ohlcvPrefix = (document.getElementById('cfgPrefix').value || 'OHLCV_').trim();
+  cfg.autoOnLoad = document.getElementById('cfgAutoOnLoad').checked;
+  safeSet(LS.CFG, cfg);
+}
+
+function setAutoSyncInterval(val) {
+  cfg.interval = val;
+  document.getElementById('cfgInterval').value = val;
+  const lbl = val === 'manual' ? 'Manual' : `${val} mnt`;
+  document.getElementById('btnAutoSyncToggle').textContent = `Auto-Sync: ${lbl}`;
+  document.getElementById('btnAutoSyncToggle').classList.toggle('btn-toggle', val !== 'manual');
+  document.getElementById('btnAutoSyncToggle').classList.toggle('active', val !== 'manual');
+  saveSettings();
+  if (autoSyncTimer) { clearInterval(autoSyncTimer); autoSyncTimer = null; }
+  if (val !== 'manual') {
+    const ms = parseInt(val, 10) * 60000;
+    autoSyncTimer = setInterval(() => { if (cfg.webAppUrl) syncRekapSinyal('auto'); }, ms);
+  }
+}
+function cycleAutoSync() {
+  const order = ['manual','5','15','30'];
+  const next = order[(order.indexOf(cfg.interval) + 1) % order.length];
+  setAutoSyncInterval(next);
+  toast(`Auto-Sync disetel ke: ${next === 'manual' ? 'Manual' : 'setiap ' + next + ' menit'}`, 'info');
+}
+
+/* ============================================================================
+   6. LIVE SYNC REKAP_SINYAL & FALLBACKS
+   ============================================================================ */
+function showBanner(type, html) {
+  const b = document.getElementById('rekapBanner');
+  b.className = 'banner banner-' + type;
+  b.innerHTML = html;
+  b.classList.remove('hidden');
+}
+
+async function syncRekapSinyal(origin = 'manual') {
+  const btn = document.getElementById('btnInlineSync');
+  const qBtn = document.getElementById('btnQuickSync');
+  let targetUrl = '';
+  try {
+    targetUrl = buildRekapUrl(cfg.webAppUrl, cfg.sheetName, cfg.mode);
+  } catch (e) {
+    showBanner('amber', `<span>${escapeHtml(e.message)}</span><button class="btn btn-xs btn-sky" onclick="openPasteModal()">Paste JSON/CSV</button>`);
+    if (origin === 'manual') toast(e.message, 'warn');
+    return;
+  }
+
+  btn.disabled = true; btn.innerHTML = '<span class="spinner"></span> Sync...';
+  qBtn.disabled = true;
+  const t0 = performance.now();
+  appendDiag(`GET ${targetUrl}`);
+
+  try {
+    // Simple GET without custom headers -> avoids CORS preflight on Apps Script
+    const res = await fetch(targetUrl, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+    const ms = Math.round(performance.now() - t0);
+    if (!res.ok) throw new Error(`HTTP ${res.status} (${res.statusText || 'Error'})`);
+    const text = await res.text();
+    const parsed = parseRekapPayload(text);
+    const dates = parsed.rows.map(r => r.tanggal).filter(Boolean).sort();
+    const latestDate = dates.length ? dates[dates.length - 1] : '';
+
+    rekapState = { rows: parsed.rows, source: 'LIVE SHEETS', updatedAt: parsed.updatedAt, latestDate };
+    safeSet(LS.REKAP, rekapState);
+    updateSourceBadge();
+    renderRekapKpis();
+    renderRekapTable();
+    showBanner('bull', `<span><strong>Sync berhasil!</strong> ${parsed.rows.length} emiten dari <code>${escapeHtml(parsed.sheet)}</code> (${ms} ms) • Update: ${escapeHtml(parsed.updatedAt)}</span><button class="btn btn-xs" onclick="this.parentElement.classList.add('hidden')">Tutup</button>`);
+    appendDiag(`OK HTTP ${res.status} | ${ms} ms | ${parsed.rows.length} baris | Kolom: ${parsed.cols.join(', ')}`);
+    if (origin === 'manual') toast(`Sinkronisasi sukses: ${parsed.rows.length} emiten!`, 'ok');
+  } catch (err) {
+    const ms = Math.round(performance.now() - t0);
+    const msg = err.message || 'Gagal terhubung';
+    const isNet = msg.toLowerCase().includes('fetch') || msg.toLowerCase().includes('network');
+    const hint = isNet
+      ? 'Kemungkinan terblokir CORS/sandbox iframe atau belum di-deploy dengan akses "Anyone". Buka file HTML ini langsung di Chrome/Edge atau gunakan tombol Paste JSON/CSV.'
+      : msg;
+    appendDiag(`GAGAL (${ms} ms): ${msg} — ${hint}`);
+    showBanner('bear', `<span><strong>Gagal Sync:</strong> ${escapeHtml(hint)}</span><button class="btn btn-xs btn-sky" onclick="openPasteModal()">Paste JSON/CSV</button>`);
+    if (origin === 'manual') toast('Gagal sync Google Sheets. Cek Log di Tab 5.', 'err');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Sync Sekarang';
+    qBtn.disabled = false;
+  }
+}
+
+function loadDemoRekap() {
+  const d = todayWibYmd();
+  const sample = [
+    { Ticker:'TPIA', Tanggal:d, Close:8450, 'Chg (%)':3.68, MA5:8120, MA10:8010, MA200:7650, 'Vs MA200 (%)':10.46, RSI14:61.4, MFI14:68.2, 'MACD Hist':42.5, Volume:28400000, AvgVol20:14200000, 'Vol Ratio':2.00, Sinyal:'GOLDEN CROSS + VOL' },
+    { Ticker:'MBMA', Tanggal:d, Close:615, 'Chg (%)':2.50, MA5:600, MA10:594, MA200:560, 'Vs MA200 (%)':9.82, RSI14:58.0, MFI14:62.5, 'MACD Hist':3.2, Volume:95000000, AvgVol20:52000000, 'Vol Ratio':1.83, Sinyal:'BULLISH SWING / BSJP' },
+    { Ticker:'BBCA', Tanggal:d, Close:9850, 'Chg (%)':0.51, MA5:9810, MA10:9780, MA200:9520, 'Vs MA200 (%)':3.47, RSI14:53.2, MFI14:55.1, 'MACD Hist':12.8, Volume:44500000, AvgVol20:39800000, 'Vol Ratio':1.12, Sinyal:'UPTREND (HOLD)' },
+    { Ticker:'ANTM', Tanggal:d, Close:1645, 'Chg (%)':2.17, MA5:1615, MA10:1600, MA200:1550, 'Vs MA200 (%)':6.13, RSI14:59.5, MFI14:64.0, 'MACD Hist':8.4, Volume:86200000, AvgVol20:51000000, 'Vol Ratio':1.69, Sinyal:'GOLDEN CROSS (MA5/10)' },
+    { Ticker:'TLKM', Tanggal:d, Close:2720, 'Chg (%)':-1.09, MA5:2760, MA10:2810, MA200:2680, 'Vs MA200 (%)':1.49, RSI14:32.8, MFI14:24.5, 'MACD Hist':-18.3, Volume:62100000, AvgVol20:58000000, 'Vol Ratio':1.07, Sinyal:'PULLBACK / OVERSOLD' },
+    { Ticker:'BKSL', Tanggal:d, Close:78, 'Chg (%)':4.00, MA5:75, MA10:76, MA200:85, 'Vs MA200 (%)':-8.24, RSI14:52.1, MFI14:59.0, 'MACD Hist':1.1, Volume:140000000, AvgVol20:102000000, 'Vol Ratio':1.37, Sinyal:'REBOUND (BAWAH MA200)' },
+    { Ticker:'BRPT', Tanggal:d, Close:1145, 'Chg (%)':5.05, MA5:1080, MA10:1045, MA200:990, 'Vs MA200 (%)':15.66, RSI14:76.4, MFI14:82.1, 'MACD Hist':19.2, Volume:112000000, AvgVol20:65000000, 'Vol Ratio':1.72, Sinyal:'OVERBOUGHT (RAWAN PB)' },
+    { Ticker:'BUKA', Tanggal:d, Close:118, 'Chg (%)':-2.48, MA5:122, MA10:126, MA200:145, 'Vs MA200 (%)':-18.62, RSI14:36.2, MFI14:29.8, 'MACD Hist':-2.4, Volume:54000000, AvgVol20:61000000, 'Vol Ratio':0.89, Sinyal:'DEATH CROSS (WASPADA)' }
+  ].map(normalizeRekapRow);
+  rekapState = { rows: sample, source: 'DEMO CONTOH', updatedAt: nowWibStr(), latestDate: d };
+  updateSourceBadge();
+  renderRekapKpis();
+  renderRekapTable();
+  showBanner('amber', `<span><strong>DATA CONTOH (DEMO)</strong> — Bukan data live. Hanya untuk pratinjau tampilan tabel &amp; filter.</span><button class="btn btn-xs btn-bull" onclick="switchTab('tab5')">Hubungkan Web App URL</button>`);
+  switchTab('tab1');
+  toast('Data contoh (DEMO) dimuat.', 'info');
+}
+
+function clearRekapCache() {
+  safeDel(LS.REKAP);
+  rekapState = { rows: [], source: 'BELUM SYNC', updatedAt: '', latestDate: '' };
+  document.getElementById('rekapBanner').classList.add('hidden');
+  updateSourceBadge();
+  renderRekapKpis();
+  renderRekapTable();
+  toast('Cache Rekap_Sinyal dihapus.', 'warn');
+}
+
+// Paste Modal
+function openPasteModal() { document.getElementById('modalPasteErr').textContent = ''; document.getElementById('pasteModal').classList.remove('hidden'); }
+function closePasteModal() { document.getElementById('pasteModal').classList.add('hidden'); }
+function handleRekapFileUpload(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { document.getElementById('modalPasteText').value = r.result || ''; }; r.readAsText(f);
+}
+function applyManualRekapPaste() {
+  try {
+    const parsed = parseRekapPayload(document.getElementById('modalPasteText').value);
+    const dates = parsed.rows.map(r => r.tanggal).filter(Boolean).sort();
+    rekapState = { rows: parsed.rows, source: 'PASTE MANUAL', updatedAt: parsed.updatedAt, latestDate: dates[dates.length - 1] || '' };
+    safeSet(LS.REKAP, rekapState);
+    updateSourceBadge();
+    renderRekapKpis();
+    renderRekapTable();
+    closePasteModal();
+    showBanner('info', `<span><strong>Data Paste Manual dimuat:</strong> ${parsed.rows.length} emiten.</span><button class="btn btn-xs" onclick="this.parentElement.classList.add('hidden')">Tutup</button>`);
+    toast(`Berhasil membaca ${parsed.rows.length} emiten!`, 'ok');
+  } catch (e) {
+    document.getElementById('modalPasteErr').textContent = e.message;
+  }
+}
+
+/* ============================================================================
+   7. REKAP_SINYAL TABLE, FILTERS, SORT & BADGES
+   ============================================================================ */
+function signalBadgeClass(sig) {
+  const s = String(sig || '').toUpperCase();
+  if (s.includes('GOLDEN CROSS + VOL')) return 'b-gc-vol';
+  if (s.includes('GOLDEN CROSS')) return 'b-gc';
+  if (s.includes('BULLISH SWING')) return 'b-bull';
+  if (s.includes('UPTREND')) return 'b-uptrend';
+  if (s.includes('PULLBACK')) return 'b-sky';
+  if (s.includes('REBOUND')) return 'b-yellow';
+  if (s.includes('OVERBOUGHT')) return 'b-amber';
+  if (s.includes('DEATH CROSS') || s.includes('DOWNTREND')) return 'b-bear';
+  return 'b-muted';
+}
+
+function setSigFilter(f) {
+  sigFilter = f;
+  document.querySelectorAll('#signalChips .chip').forEach(c => c.classList.toggle('active', c.dataset.sig === f));
+  renderRekapTable();
+}
+
+function setSortFromDropdown(val) {
+  if (val === 'rsi_asc') sortState = { key: 'rsi14', dir: 'asc' };
+  else if (val === 'rsi_desc') sortState = { key: 'rsi14', dir: 'desc' };
+  else if (val === 'ticker') sortState = { key: 'ticker', dir: 'asc' };
+  else if (val === 'rank') sortState = { key: 'rank', dir: 'asc' };
+  else sortState = { key: val, dir: 'desc' };
+  renderRekapTable();
+}
+
+function toggleSort(key) {
+  if (sortState.key === key) sortState.dir = sortState.dir === 'asc' ? 'desc' : 'asc';
+  else sortState = { key, dir: (key === 'ticker' || key === 'rank') ? 'asc' : 'desc' };
+  renderRekapTable();
+}
+
+function getFilteredRekapRows() {
+  const q = (document.getElementById('fSearch').value || '').trim().toUpperCase();
+  const minVr = parseFloat(document.getElementById('fVolRatio').value) || 0;
+  const fMa = document.getElementById('fMa200').value;
+  const fRsi = document.getElementById('fRsi').value;
+  const fVal = parseFloat(document.getElementById('fMinVal').value) || 0;
+
+  return rekapState.rows.filter(r => {
+    if (q && !r.ticker.includes(q)) return false;
+    if (minVr > 0 && !(r.volRatio >= minVr)) return false;
+    if (fMa === 'ABOVE' && !(isFinite(r.ma200) && r.close > r.ma200)) return false;
+    if (fMa === 'BELOW' && !(isFinite(r.ma200) && r.close < r.ma200)) return false;
+    if (fRsi === 'OVERSOLD' && !(r.rsi14 <= 35)) return false;
+    if (fRsi === 'SWEET' && !(r.rsi14 >= 45 && r.rsi14 <= 70)) return false;
+    if (fRsi === 'OVERBOUGHT' && !(r.rsi14 >= 70)) return false;
+    if (fVal > 0 && !(r.estVal >= fVal)) return false;
+
+    const su = r.sinyal.toUpperCase();
+    if (sigFilter === 'GC' && !su.includes('GOLDEN CROSS')) return false;
+    if (sigFilter === 'BULL' && !su.includes('BULLISH SWING')) return false;
+    if (sigFilter === 'UPTREND' && !su.includes('UPTREND')) return false;
+    if (sigFilter === 'PULLBACK' && !(su.includes('PULLBACK') || su.includes('OVERSOLD'))) return false;
+    if (sigFilter === 'REBOUND' && !su.includes('REBOUND')) return false;
+    if (sigFilter === 'OVERBOUGHT' && !su.includes('OVERBOUGHT')) return false;
+    if (sigFilter === 'DEATH' && !(su.includes('DEATH CROSS') || su.includes('DOWNTREND'))) return false;
+    if (sigFilter === 'FAV' && !favs.includes(r.ticker)) return false;
+    return true;
+  }).sort((a, b) => {
+    const m = sortState.dir === 'asc' ? 1 : -1;
+    if (sortState.key === 'fav') return ((favs.includes(a.ticker)?1:0) - (favs.includes(b.ticker)?1:0)) * m;
+    const va = a[sortState.key], vb = b[sortState.key];
+    if (typeof va === 'number' && typeof vb === 'number') {
+      const na = isFinite(va) ? va : (m === 1 ? Infinity : -Infinity);
+      const nb = isFinite(vb) ? vb : (m === 1 ? Infinity : -Infinity);
+      return (na - nb) * m;
+    }
+    return String(va || '').localeCompare(String(vb || '')) * m;
+  });
+}
+
+function renderRekapKpis() {
+  const rows = rekapState.rows;
+  document.getElementById('tabRekapCnt').textContent = rows.length;
+  document.getElementById('kpiTotal').textContent = rows.length;
+  document.getElementById('kpiGc').textContent = rows.filter(r => r.sinyal.toUpperCase().includes('GOLDEN CROSS')).length;
+  document.getElementById('kpiBull').textContent = rows.filter(r => r.sinyal.toUpperCase().includes('BULLISH SWING')).length;
+  document.getElementById('kpiPull').textContent = rows.filter(r => r.sinyal.toUpperCase().includes('PULLBACK') || (isFinite(r.rsi14) && r.rsi14 <= 35)).length;
+  document.getElementById('kpiLastDate').textContent = rekapState.latestDate || '-';
+  document.getElementById('kpiMeta').textContent = `Favorit: ${favs.length} emiten`;
+}
+
+function renderRekapTable() {
+  const body = document.getElementById('rekapBody');
+  const filtered = getFilteredRekapRows();
+  document.getElementById('kpiFiltered').textContent = `Ditampilkan: ${filtered.length}`;
+
+  if (!rekapState.rows.length) {
+    body.innerHTML = `<tr><td colspan="14" class="text-center" style="padding:36px 14px;">
+      <div style="font-size:14px; font-weight:700; color:#fff; margin-bottom:6px;">Belum Ada Data <code>Rekap_Sinyal</code></div>
+      <div class="c-muted" style="margin-bottom:14px;">Tempel Google Apps Script Web App URL di atas lalu klik <strong>Sync Sekarang</strong>, atau gunakan fallback cepat di bawah.</div>
+      <div class="row" style="justify-content:center;">
+        <button class="btn btn-sm btn-sky" onclick="openPasteModal()">Paste JSON / CSV</button>
+        <button class="btn btn-sm btn-amber" onclick="loadDemoRekap()">Muat Data Contoh (Demo)</button>
+        <button class="btn btn-sm" onclick="switchTab('tab5')">Buka Pengaturan Tab 5</button>
+      </div>
+    </td></tr>`;
+    return;
+  }
+
+  if (!filtered.length) {
+    body.innerHTML = `<tr><td colspan="14" class="text-center c-muted" style="padding:24px;">Tidak ada emiten yang cocok dengan filter aktif.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map(r => {
+    const isFav = favs.includes(r.ticker);
+    const sec = IDX_SECTORS[r.ticker] || '';
+    const above200 = isFinite(r.ma200) ? (r.close > r.ma200 ? '<span class="c-bull">&gt;</span>' : '<span class="c-bear">&lt;</span>') : '';
+    const rsiCls = isFinite(r.rsi14) ? (r.rsi14 <= 35 ? 'num-pill np-green' : r.rsi14 >= 70 ? 'num-pill np-amber' : 'mono') : 'c-muted';
+    const mfiCls = isFinite(r.mfi14) ? (r.mfi14 <= 20 ? 'num-pill np-green' : r.mfi14 >= 80 ? 'num-pill np-amber' : 'mono') : 'c-muted';
+    const vrCls = isFinite(r.volRatio) && r.volRatio >= 1.5 ? 'num-pill np-blue' : 'mono';
+    return `<tr>
+      <td class="text-center"><button class="star-btn ${isFav ? 'on' : ''}" onclick="toggleFav('${escapeHtml(r.ticker)}')" title="Favorit">★</button></td>
+      <td><span class="ticker-link" onclick="setGlobalTicker('${escapeHtml(r.ticker)}')">${escapeHtml(r.ticker)}</span>${sec ? `<span class="sector-tag">${escapeHtml(sec)}</span>` : ''}</td>
+      <td class="mono c-muted" style="font-size:11px;">${escapeHtml(r.tanggal || '-')}</td>
+      <td class="text-right mono c-white"><strong>${fmtRp(r.close)}</strong></td>
+      <td class="text-right mono ${r.chgPct >= 0 ? 'c-bull' : 'c-bear'}">${isFinite(r.chgPct) ? (r.chgPct >= 0 ? '+' : '') + r.chgPct.toFixed(2) + '%' : '-'}</td>
+      <td class="text-right mono" style="font-size:11px;">${fmtNum(r.ma5)} / ${fmtNum(r.ma10)} / ${isFinite(r.ma200) ? fmtNum(r.ma200) : '-'} ${above200}</td>
+      <td class="text-right mono ${r.vsMa200 >= 0 ? 'c-bull' : 'c-bear'}">${isFinite(r.vsMa200) ? (r.vsMa200 >= 0 ? '+' : '') + r.vsMa200.toFixed(2) + '%' : '-'}</td>
+      <td class="text-right"><span class="${rsiCls}">${isFinite(r.rsi14) ? r.rsi14.toFixed(1) : '-'}</span></td>
+      <td class="text-right"><span class="${mfiCls}">${isFinite(r.mfi14) ? r.mfi14.toFixed(1) : '-'}</span></td>
+      <td class="text-right mono ${r.macdHist >= 0 ? 'c-bull' : 'c-bear'}">${isFinite(r.macdHist) ? (r.macdHist >= 0 ? '+' : '') + r.macdHist.toFixed(2) : '-'}</td>
+      <td class="text-right mono" style="font-size:11px;">${fmtCompactVol(r.volume)} <span class="c-muted">/ ${fmtCompactVol(r.avgVol20)}</span></td>
+      <td class="text-right"><span class="${vrCls}">${isFinite(r.volRatio) ? r.volRatio.toFixed(2) + 'x' : '-'}</span></td>
+      <td><span class="badge ${signalBadgeClass(r.sinyal)}">${escapeHtml(r.sinyal)}</span></td>
+      <td class="text-center">
+        <div class="row" style="gap:4px; justify-content:center; flex-wrap:nowrap;">
+          <button class="btn btn-xs btn-sky" onclick="openChartFor('${escapeHtml(r.ticker)}')">Chart</button>
+          <button class="btn btn-xs btn-bull" onclick="openCalcFor('${escapeHtml(r.ticker)}',${isFinite(r.close)?r.close:0})">Calc</button>
+          <a class="btn btn-xs" href="https://www.tradingview.com/chart/?symbol=IDX%3A${escapeHtml(r.ticker)}" target="_blank" rel="noopener">TV</a>
+          <a class="btn btn-xs" href="https://stockbit.com/symbol/${escapeHtml(r.ticker)}" target="_blank" rel="noopener">SB</a>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function exportRekapCsv() {
+  const rows = getFilteredRekapRows();
+  if (!rows.length) { toast('Tidak ada data untuk diekspor.', 'warn'); return; }
+  const hdr = 'Ticker,Tanggal,Close,Chg (%),MA5,MA10,MA200,Vs MA200 (%),RSI14,MFI14,MACD Hist,Volume,AvgVol20,Vol Ratio,Sinyal';
+  const lines = rows.map(r => [r.ticker,r.tanggal,r.close,r.chgPct,r.ma5,r.ma10,r.ma200,r.vsMa200,r.rsi14,r.mfi14,r.macdHist,r.volume,r.avgVol20,r.volRatio,`"${r.sinyal.replace(/"/g,'""')}"`].map(v => isNaN(v) && typeof v==='number' ? '' : v).join(','));
+  downloadFile(`Rekap_Sinyal_${todayWibYmd()}.csv`, [hdr, ...lines].join('\n'), 'text/csv');
+}
+
+function toggleFav(t) {
+  const idx = favs.indexOf(t);
+  if (idx === -1) favs.unshift(t); else favs.splice(idx, 1);
+  safeSet(LS.FAVS, favs);
+  renderFavStrips();
+  renderRekapKpis();
+  renderRekapTable();
+}
+
+function renderFavStrips() {
+  const html = favs.map(t => `<span class="chip ${t === activeTicker ? 'active' : ''}" onclick="setGlobalTicker('${escapeHtml(t)}')">${escapeHtml(t)}</span>`).join('');
+  document.getElementById('favPillsRow').innerHTML = html || '<span class="c-muted" style="font-size:11px;">Belum ada favorit. Klik ★ di tabel.</span>';
+  document.getElementById('t2FavStrip').innerHTML = html;
+}
+
+function setGlobalTicker(raw) {
+  const t = cleanTicker(raw); if (!t) return;
+  activeTicker = t; safeSet(LS.ACTIVE, t);
+  document.getElementById('globalTickerInput').value = t;
+  document.getElementById('t1ActiveTicker').textContent = t;
+  document.getElementById('t2TickerLabel').textContent = t;
+  document.getElementById('btnFetchOhlcvLbl').textContent = t;
+  document.getElementById('cfgTestTicker').textContent = t;
+  document.getElementById('pasteOhlcvTicker').value = t;
+  document.getElementById('cTicker').value = t;
+  const sb = `https://stockbit.com/symbol/${t}`, gf = `https://www.google.com/finance/quote/${t}:IDX`, idx = `https://www.idx.co.id/id/perusahaan-tercatat/profil-perusahaan-tercatat/${t}`, tv = `https://www.tradingview.com/chart/?symbol=IDX%3A${t}`;
+  document.getElementById('t1LinkSb').href = sb;
+  document.getElementById('t1LinkGf').href = gf;
+  document.getElementById('t1LinkIdx').href = idx;
+  document.getElementById('t2LinkSb').href = sb;
+  document.getElementById('t2LinkTv').href = tv;
+  renderFavStrips();
+  if (tvMiniLoaded) loadTvMiniWidgets();
+  if (document.getElementById('tab2').classList.contains('active')) {
+    if (chartMode === 'TV') loadTvAdvChart();
+    else renderCanvasAndScore();
+  }
+}
+
+function openChartFor(t) {
+  setGlobalTicker(t);
+  switchTab('tab2');
+  setChartMode('CANVAS');
+  if (cfg.webAppUrl && !ohlcvSessionCache[t]) fetchOhlcvForTicker(t);
+}
+function openCalcFor(t, price) {
+  setGlobalTicker(t);
+  if (price > 0) {
+    document.getElementById('cEntry').value = roundIdxTick(price);
+    applyCalcPreset(calcPreset === 'US' ? 'SWING' : calcPreset);
+  }
+  switchTab('tab3');
+  toast(`Harga ${t} (${fmtRp(price)}) disalin ke Kalkulator.`, 'ok');
+}
+
+/* ============================================================================
+   8. TRADINGVIEW EMBEDS (GUARDED & OPTIONAL)
+   ============================================================================ */
+function mountTvWidget(containerId, src, config) {
+  const host = document.getElementById(containerId);
+  if (!host) return;
+  host.innerHTML = '';
+  const w = document.createElement('div'); w.className = 'tradingview-widget-container'; w.style.cssText = 'width:100%;height:100%;';
+  const inner = document.createElement('div'); inner.className = 'tradingview-widget-container__widget'; inner.style.cssText = 'width:100%;height:100%;';
+  w.appendChild(inner);
+  const s = document.createElement('script'); s.type = 'text/javascript'; s.src = src; s.async = true; s.textContent = JSON.stringify(config);
+  const fb = document.createElement('div'); fb.className = 'tv-fallback hidden';
+  fb.innerHTML = '<strong style="color:#fbbf24;">Widget TradingView Offline / Terblokir</strong><span>Buka file HTML langsung di browser dengan internet untuk melihat widget live TradingView.</span>';
+  host.appendChild(w); host.appendChild(fb);
+  let done = false;
+  s.onerror = () => { if (!done) { done = true; fb.classList.remove('hidden'); } };
+  s.onload = () => setTimeout(() => { if (!done) { done = true; if (!w.querySelector('iframe')) fb.classList.remove('hidden'); } }, 1200);
+  w.appendChild(s);
+}
+function toggleTickerTape() {
+  showTape = !showTape; safeSet(LS.TAPE, showTape);
+  document.getElementById('tapeSection').classList.toggle('hidden', !showTape);
+  document.getElementById('tapeCollapsedBar').classList.toggle('hidden', showTape);
+  if (showTape) loadTickerTape();
+}
+function loadTickerTape() {
+  if (!showTape) return;
+  mountTvWidget('tvTapeContainer', 'https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js', {
+    symbols: [{proName:'IDX:COMPOSITE',title:'IHSG'},{proName:'IDX:BBCA',title:'BBCA'},{proName:'IDX:BBRI',title:'BBRI'},{proName:'IDX:TPIA',title:'TPIA'},{proName:'IDX:MBMA',title:'MBMA'},{proName:'IDX:ANTM',title:'ANTM'},{proName:'IDX:TLKM',title:'TLKM'}],
+    showSymbolLogo: false, isTransparent: true, displayMode: 'adaptive', colorTheme: 'dark', locale: 'id'
+  });
+}
+function toggleTvMiniPanel() {
+  const el = document.getElementById('tvMiniPanel');
+  const open = el.classList.contains('hidden');
+  el.classList.toggle('hidden', !open);
+  document.getElementById('btnTvMiniToggle').textContent = open ? 'Sembunyikan Widget TradingView' : 'Tampilkan Widget TradingView';
+  if (open) { tvMiniLoaded = true; loadTvMiniWidgets(); }
+}
+function loadTvMiniWidgets() {
+  mountTvWidget('tvSymbolInfoWrap', 'https://s3.tradingview.com/external-embedding/embed-widget-symbol-info.js', { symbol: `IDX:${activeTicker}`, width:'100%', locale:'id', colorTheme:'dark', isTransparent:true });
+  mountTvWidget('tvTaGaugeWrap', 'https://s3.tradingview.com/external-embedding/embed-widget-technical-analysis.js', { interval:'1D', width:'100%', isTransparent:true, height:360, symbol:`IDX:${activeTicker}`, showIntervalTabs:true, displayMode:'single', locale:'id', colorTheme:'dark' });
+}
+function loadTvAdvChart() {
+  mountTvWidget('tvAdvChartContainer', 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js', { autosize:true, symbol:`IDX:${activeTicker}`, interval:'D', timezone:'Asia/Jakarta', theme:'dark', style:'1', locale:'id', allow_symbol_change:true, studies:['MASimple@tv-basicstudies','RSI@tv-basicstudies','MACD@tv-basicstudies'] });
+}
+
+/* ============================================================================
+   9. TAB 2: FETCH OHLCV_<TICKER> & MULTI-PANEL HTML5 CANVAS
+   ============================================================================ */
+async function fetchOhlcvForTicker(ticker, goTab2 = false) {
+  const t = cleanTicker(ticker) || activeTicker;
+  const sheetName = (cfg.ohlcvPrefix || 'OHLCV_') + t;
+  let url = '';
+  try { url = buildRekapUrl(cfg.webAppUrl, sheetName, cfg.mode === 'publish_csv' ? 'apps_script_json' : cfg.mode); }
+  catch (e) { toast(e.message, 'warn'); return; }
+
+  const btn = document.getElementById('btnFetchOhlcv');
+  btn.disabled = true;
+  appendDiag(`GET OHLCV ${url}`);
+  try {
+    const res = await fetch(url, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const bars = parseOhlcvPayload(await res.text());
+    ohlcvSessionCache[t] = { bars, source: `Live Sheets (${sheetName})`, fetchedAt: nowWibStr() };
+    appendDiag(`OK OHLCV ${t}: ${bars.length} bar.`);
+    toast(`OHLCV ${t} (${bars.length} bar) berhasil dimuat!`, 'ok');
+    if (goTab2) switchTab('tab2');
+    renderCanvasAndScore();
+  } catch (e) {
+    appendDiag(`GAGAL OHLCV ${t}: ${e.message}`);
+    toast(`Gagal tarik ${sheetName}: ${e.message}`, 'err');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function setChartMode(m) {
+  chartMode = m;
+  document.getElementById('btnModeCanvas').classList.toggle('active', m === 'CANVAS');
+  document.getElementById('btnModeTv').classList.toggle('active', m === 'TV');
+  document.getElementById('chartCanvasWrap').classList.toggle('hidden', m !== 'CANVAS');
+  document.getElementById('chartTvWrap').classList.toggle('hidden', m !== 'TV');
+  if (m === 'TV') loadTvAdvChart();
+  else setTimeout(renderCanvasAndScore, 20);
+}
+function toggleOv(k, b) { canvasOv[k] = !canvasOv[k]; b.classList.toggle('active', canvasOv[k]); drawCanvas(); }
+function togglePn(k, b) { canvasPn[k] = !canvasPn[k]; b.classList.toggle('active', canvasPn[k]); drawCanvas(); }
+function setCanvasBars(n) { canvasBarsCount = n; drawCanvas(); }
+
+const calcSMA = (a, p) => a.map((_, i) => i < p - 1 ? null : a.slice(i - p + 1, i + 1).reduce((s, x) => s + x, 0) / p);
+const calcEMA = (a, p) => { const k = 2 / (p + 1), o = [a[0]]; for (let i = 1; i < a.length; i++) o.push(a[i] * k + o[i - 1] * (1 - k)); return o; };
+function calcBB(c, p = 20, m = 2) {
+  const mid = calcSMA(c, p), up = [], lo = [];
+  for (let i = 0; i < c.length; i++) {
+    if (mid[i] == null) { up.push(null); lo.push(null); continue; }
+    const sd = Math.sqrt(c.slice(i - p + 1, i + 1).reduce((s, x) => s + Math.pow(x - mid[i], 2), 0) / p);
+    up.push(mid[i] + m * sd); lo.push(mid[i] - m * sd);
+  }
+  return { up, lo };
+}
+function calcRSI(c, p = 14) {
+  const o = new Array(c.length).fill(null); if (c.length <= p) return o;
+  let g = 0, l = 0; for (let i = 1; i <= p; i++) { const d = c[i] - c[i - 1]; if (d >= 0) g += d; else l -= d; }
+  let ag = g / p, al = l / p; o[p] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+  for (let i = p + 1; i < c.length; i++) {
+    const d = c[i] - c[i - 1]; ag = (ag * (p - 1) + (d > 0 ? d : 0)) / p; al = (al * (p - 1) + (d < 0 ? -d : 0)) / p;
+    o[i] = al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+  }
+  return o;
+}
+function calcMACD(c) {
+  const e12 = calcEMA(c, 12), e26 = calcEMA(c, 26), macd = c.map((_, i) => e12[i] - e26[i]), sig = calcEMA(macd, 9);
+  return { macd, sig, hist: macd.map((m, i) => m - sig[i]) };
+}
+function calcATR(b, p = 14) {
+  const o = new Array(b.length).fill(null); if (b.length <= p) return o;
+  const tr = b.map((x, i) => i === 0 ? x.high - x.low : Math.max(x.high - x.low, Math.abs(x.high - b[i-1].close), Math.abs(x.low - b[i-1].close)));
+  let pr = tr.slice(1, p + 1).reduce((s, x) => s + x, 0) / p; o[p] = pr;
+  for (let i = p + 1; i < b.length; i++) { pr = (pr * (p - 1) + tr[i]) / p; o[i] = pr; }
+  return o;
+}
+function calcADX(b, p = 14) {
+  const n = b.length, adx = new Array(n).fill(null), pdi = new Array(n).fill(null), mdi = new Array(n).fill(null);
+  if (n <= p * 2) return { adx, pdi, mdi };
+  const tr = new Array(n).fill(0), pd = new Array(n).fill(0), md = new Array(n).fill(0);
+  for (let i = 1; i < n; i++) {
+    const up = b[i].high - b[i-1].high, dn = b[i-1].low - b[i].low;
+    pd[i] = (up > dn && up > 0) ? up : 0; md[i] = (dn > up && dn > 0) ? dn : 0;
+    tr[i] = Math.max(b[i].high - b[i].low, Math.abs(b[i].high - b[i-1].close), Math.abs(b[i].low - b[i-1].close));
+  }
+  let sT = 0, sP = 0, sM = 0; for (let i = 1; i <= p; i++) { sT += tr[i]; sP += pd[i]; sM += md[i]; }
+  const dx = new Array(n).fill(null);
+  for (let i = p; i < n; i++) {
+    if (i > p) { sT = sT - sT / p + tr[i]; sP = sP - sP / p + pd[i]; sM = sM - sM / p + md[i]; }
+    const pv = sT ? 100 * sP / sT : 0, mv = sT ? 100 * sM / sT : 0;
+    pdi[i] = pv; mdi[i] = mv; dx[i] = (pv + mv) ? 100 * Math.abs(pv - mv) / (pv + mv) : 0;
+  }
+  let pr = dx.slice(p, p * 2).reduce((s, x) => s + (x || 0), 0) / p; adx[p * 2 - 1] = pr;
+  for (let i = p * 2; i < n; i++) { pr = (pr * (p - 1) + (dx[i] || 0)) / p; adx[i] = pr; }
+  return { adx, pdi, mdi };
+}
+function calcMFI(b, p = 14) {
+  const o = new Array(b.length).fill(null); if (b.length <= p) return o;
+  const tp = b.map(x => (x.high + x.low + x.close) / 3), mf = b.map((x, i) => tp[i] * x.volume);
+  for (let i = p; i < b.length; i++) {
+    let pos = 0, neg = 0;
+    for (let j = i - p + 1; j <= i; j++) { if (tp[j] >= tp[j - 1]) pos += mf[j]; else neg += mf[j]; }
+    o[i] = neg === 0 ? 100 : 100 - 100 / (1 + pos / neg);
+  }
+  return o;
+}
+function calcVolOsc(v) { const es = calcEMA(v, 5), el = calcEMA(v, 10); return v.map((_, i) => el[i] ? ((es[i] - el[i]) / el[i]) * 100 : 0); }
+function calcAD(b) { let acc = 0; return b.map(x => { const r = x.high - x.low; acc += (r ? ((x.close - x.low) - (x.high - x.close)) / r : 0) * x.volume; return acc; }); }
+
+function renderCanvasAndScore() {
+  const entry = ohlcvSessionCache[activeTicker];
+  const banner = document.getElementById('ohlcvStatusBanner');
+  const txt = document.getElementById('ohlcvStatusText');
+  if (!entry || !entry.bars.length) {
+    banner.className = 'banner banner-amber';
+    txt.textContent = `Belum ada data OHLCV untuk ${activeTicker}. Klik "Tarik OHLCV_${activeTicker} dari Sheets" atau paste di Tab 5.`;
+    document.getElementById('csSwingScore').textContent = '-';
+    document.getElementById('csBsjpScore').textContent = '-';
+    document.getElementById('csScoreNotes').innerHTML = '';
+    const cv = document.getElementById('customCanvas');
+    const r = cv.parentElement.getBoundingClientRect();
+    if (r.width > 10) {
+      cv.width = r.width; cv.height = r.height;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#090e17'; ctx.fillRect(0, 0, r.width, r.height);
+      ctx.fillStyle = '#64748b'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`Belum ada data OHLCV untuk ${activeTicker}.`, r.width / 2, r.height / 2);
+    }
+    return;
+  }
+
+  const bars = entry.bars, n = bars.length - 1;
+  banner.className = 'banner banner-bull';
+  txt.textContent = `Sumber: ${entry.source} • ${bars.length} bar (${bars[0].date} → ${bars[n].date})`;
+
+  const c = bars.map(x => x.close), v = bars.map(x => x.volume);
+  const ma5 = calcSMA(c, 5), ma10 = calcSMA(c, 10), ma200 = calcSMA(c, 200);
+  const macd = calcMACD(c), rsi = calcRSI(c, 14), adxO = calcADX(bars, 14), mfi = calcMFI(bars, 14), vMa20 = calcSMA(v, 20), atr = calcATR(bars, 14);
+  const rec = bars.slice(-50), sup = Math.min(...rec.map(x => x.low)), res = Math.max(...rec.map(x => x.high));
+  let sw = 0, bs = 0;
+  if (ma200[n] && c[n] > ma200[n]) sw += 20;
+  if (ma5[n] && ma10[n] && ma5[n] >= ma10[n]) { sw += 15; bs += 20; }
+  if (macd.macd[n] > macd.sig[n]) { sw += 15; bs += 15; }
+  if ((rsi[n] ?? 50) >= 42 && (rsi[n] ?? 50) <= 68) sw += 15;
+  if ((adxO.adx[n] ?? 0) >= 20) sw += 15;
+  if ((mfi[n] ?? 50) >= 40 && (mfi[n] ?? 50) <= 80) sw += 10;
+  const vr = vMa20[n] ? v[n] / vMa20[n] : 1;
+  if (vr >= 1.3) bs += 25;
+  if (c[n] >= bars[n].open) bs += 15;
+
+  document.getElementById('csSwingScore').textContent = Math.min(100, sw);
+  document.getElementById('csSwingBar').style.width = Math.min(100, sw) + '%';
+  document.getElementById('csBsjpScore').textContent = Math.min(100, bs);
+  document.getElementById('csBsjpBar').style.width = Math.min(100, bs) + '%';
+  document.getElementById('csClose').textContent = fmtRp(c[n]);
+  document.getElementById('csSup').textContent = fmtRp(sup);
+  document.getElementById('csRes').textContent = fmtRp(res);
+  document.getElementById('csAtr').textContent = fmtRp(atr[n] || 0);
+  document.getElementById('csScoreNotes').innerHTML = [
+    `<div>MA200: <strong class="${ma200[n] && c[n] > ma200[n] ? 'c-bull' : 'c-bear'}">${ma200[n] ? (c[n] > ma200[n] ? 'Di Atas' : 'Di Bawah') : 'Data <200'}</strong></div>`,
+    `<div>RSI(14): <strong class="mono">${rsi[n]?.toFixed(1) ?? '-'}</strong> • MFI(14): <strong class="mono">${mfi[n]?.toFixed(1) ?? '-'}</strong></div>`,
+    `<div>ADX(14): <strong class="mono">${adxO.adx[n]?.toFixed(1) ?? '-'}</strong> • Vol Ratio: <strong class="mono">${vr.toFixed(2)}x</strong></div>`
+  ].join('');
+  customPivot = { entry: roundIdxTick(c[n]), sl: roundIdxTick(Math.min(sup * 0.99, c[n] * 0.96)), tp1: roundIdxTick(res) };
+  drawCanvas();
+}
+
+function sendChartSetupToCalc() {
+  if (!customPivot) return;
+  document.getElementById('cTicker').value = activeTicker;
+  document.getElementById('cEntry').value = customPivot.entry;
+  document.getElementById('cSl').value = Math.min(customPivot.sl, customPivot.entry - getIdxTick(customPivot.entry) * 2);
+  document.getElementById('cTp1').value = Math.max(customPivot.tp1, customPivot.entry + (customPivot.entry - customPivot.sl) * 1.5);
+  document.getElementById('cTp2').value = roundIdxTick(customPivot.entry + (customPivot.entry - customPivot.sl) * 2.5);
+  calcRisk(); switchTab('tab3');
+}
+
+function drawCanvas() {
+  const entry = ohlcvSessionCache[activeTicker]; if (!entry || !entry.bars.length) return;
+  const wrap = document.getElementById('canvasBox'), cv = document.getElementById('customCanvas');
+  const rect = wrap.getBoundingClientRect(); if (rect.width < 10) return;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(rect.width * dpr); cv.height = Math.round(rect.height * dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const W = rect.width, H = rect.height;
+  ctx.fillStyle = '#090e17'; ctx.fillRect(0, 0, W, H);
+
+  const bars = entry.bars, closes = bars.map(x => x.close), vols = bars.map(x => x.volume);
+  const ma5 = calcSMA(closes, 5), ma10 = calcSMA(closes, 10), ma200 = calcSMA(closes, 200);
+  const ema20 = calcEMA(closes, 20), ema50 = calcEMA(closes, 50), bb = calcBB(closes, 20, 2);
+  const vMa20 = calcSMA(vols, 20), macd = calcMACD(closes), rsi = calcRSI(closes, 14);
+  const adxO = calcADX(bars, 14), mfi = calcMFI(bars, 14), vOsc = calcVolOsc(vols), ad = calcAD(bars);
+
+  const vis = Math.min(bars.length, Math.max(20, canvasBarsCount)), st = bars.length - vis, en = bars.length;
+  const subs = ['vol','macd','rsi','adx','mfi','vosc','ad'].filter(k => canvasPn[k]);
+  const padL = 8, padR = 58, padT = 10, padB = 18, plotW = W - padL - padR, totH = H - padT - padB;
+  const subShare = subs.length ? Math.min(0.54, subs.length * 0.13) : 0;
+  const pH = totH * (1 - subShare) - (subs.length ? 6 : 0), gap = 5;
+  const sH = subs.length ? (totH * subShare - gap * (subs.length - 1)) / subs.length : 0;
+
+  let minP = Infinity, maxP = -Infinity;
+  for (let i = st; i < en; i++) {
+    minP = Math.min(minP, bars[i].low); maxP = Math.max(maxP, bars[i].high);
+    if (canvasOv.ma200 && ma200[i] != null) { minP = Math.min(minP, ma200[i]); maxP = Math.max(maxP, ma200[i]); }
+    if (canvasOv.bb && bb.lo[i] != null) { minP = Math.min(minP, bb.lo[i]); maxP = Math.max(maxP, bb.up[i]); }
+  }
+  const pad = (maxP - minP) * 0.06 || 10; minP -= pad; maxP += pad;
+  const pY = p => padT + pH - ((p - minP) / (maxP - minP)) * pH, step = plotW / vis, cw = Math.max(2, step * 0.65);
+  const iX = i => padL + (i - st) * step + step / 2;
+
+  ctx.strokeStyle = '#182233'; ctx.font = '10px monospace'; ctx.fillStyle = '#64748b'; ctx.textAlign = 'left';
+  for (let g = 0; g <= 5; g++) {
+    const val = minP + (maxP - minP) * g / 5, y = pY(val);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(fmtNum(Math.round(val)), W - padR + 4, y + 3);
+  }
+  if (canvasOv.sr) {
+    const rec = bars.slice(-50), sup = Math.min(...rec.map(x => x.low)), res = Math.max(...rec.map(x => x.high));
+    ctx.save(); ctx.setLineDash([4,4]);
+    ctx.strokeStyle = '#10b981'; ctx.beginPath(); ctx.moveTo(padL, pY(sup)); ctx.lineTo(W - padR, pY(sup)); ctx.stroke();
+    ctx.strokeStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(padL, pY(res)); ctx.lineTo(W - padR, pY(res)); ctx.stroke();
+    ctx.restore();
+  }
+  for (let i = st; i < en; i++) {
+    const b = bars[i], x = iX(i), col = b.close >= b.open ? '#10b981' : '#ef4444';
+    ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(x, pY(b.high)); ctx.lineTo(x, pY(b.low)); ctx.stroke();
+    ctx.fillStyle = col; ctx.fillRect(x - cw/2, Math.min(pY(b.open), pY(b.close)), cw, Math.max(1.5, Math.abs(pY(b.close) - pY(b.open))));
+  }
+  const line = (arr, col, lw = 1.3) => { ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = lw; let s = false; for (let i = st; i < en; i++) { if (arr[i] == null) continue; if (!s) { ctx.moveTo(iX(i), pY(arr[i])); s = true; } else ctx.lineTo(iX(i), pY(arr[i])); } ctx.stroke(); };
+  if (canvasOv.ma5) line(ma5, '#fbbf24'); if (canvasOv.ma10) line(ma10, '#38bdf8'); if (canvasOv.ma200) line(ma200, '#a78bfa', 1.7);
+  if (canvasOv.ema20) line(ema20, '#fb923c'); if (canvasOv.ema50) line(ema50, '#a3e635');
+  if (canvasOv.bb) { line(bb.up, 'rgba(56,189,248,0.45)', 1); line(bb.lo, 'rgba(56,189,248,0.45)', 1); }
+
+  let curT = padT + pH + 6;
+  const sLine = (arr, top, h, mn, mx, col, lw = 1.2) => { const r = (mx - mn) || 1; ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = lw; let s = false; for (let i = st; i < en; i++) { if (arr[i] == null) continue; const y = top + h - ((arr[i] - mn) / r) * h; if (!s) { ctx.moveTo(iX(i), y); s = true; } else ctx.lineTo(iX(i), y); } ctx.stroke(); };
+  subs.forEach(pk => {
+    ctx.strokeStyle = '#1f2937'; ctx.strokeRect(padL, curT, plotW, sH); ctx.fillStyle = '#94a3b8'; ctx.font = '9.5px monospace';
+    if (pk === 'vol') { let mx = 1; for (let i = st; i < en; i++) mx = Math.max(mx, vols[i]); for (let i = st; i < en; i++) { const bh = (vols[i] / (mx * 1.08)) * sH; ctx.fillStyle = bars[i].close >= bars[i].open ? 'rgba(16,185,129,0.5)' : 'rgba(239,68,68,0.5)'; ctx.fillRect(iX(i) - cw/2, curT + sH - bh, cw, bh); } sLine(vMa20, curT, sH, 0, mx * 1.08, '#38bdf8'); ctx.fillStyle='#94a3b8'; ctx.fillText('VOL', W - padR + 4, curT + 11); }
+    else if (pk === 'macd') { let mx = 0.001; for (let i = st; i < en; i++) mx = Math.max(mx, Math.abs(macd.macd[i]), Math.abs(macd.sig[i]), Math.abs(macd.hist[i])); const y0 = curT + sH/2; for (let i = st; i < en; i++) { const hv = macd.hist[i], bh = (hv/mx)*(sH/2); ctx.fillStyle = hv >= 0 ? 'rgba(16,185,129,0.55)' : 'rgba(239,68,68,0.55)'; ctx.fillRect(iX(i) - cw/2, hv >= 0 ? y0 - bh : y0, cw, Math.abs(bh)); } sLine(macd.macd, curT, sH, -mx, mx, '#38bdf8'); sLine(macd.sig, curT, sH, -mx, mx, '#fb923c'); ctx.fillText('MACD', W - padR + 4, curT + 11); }
+    else if (pk === 'rsi') { sLine(rsi, curT, sH, 0, 100, '#fbbf24'); ctx.fillText('RSI', W - padR + 4, curT + 11); }
+    else if (pk === 'adx') { sLine(adxO.pdi, curT, sH, 0, 60, '#10b981', 1); sLine(adxO.mdi, curT, sH, 0, 60, '#ef4444', 1); sLine(adxO.adx, curT, sH, 0, 60, '#e2e8f0', 1.3); ctx.fillText('ADX', W - padR + 4, curT + 11); }
+    else if (pk === 'mfi') { sLine(mfi, curT, sH, 0, 100, '#2dd4bf'); ctx.fillText('MFI', W - padR + 4, curT + 11); }
+    else if (pk === 'vosc') { let mx = 10; for (let i = st; i < en; i++) mx = Math.max(mx, Math.abs(vOsc[i])); sLine(vOsc, curT, sH, -mx, mx, '#38bdf8'); ctx.fillText('VOsc', W - padR + 4, curT + 11); }
+    else if (pk === 'ad') { let mn = Infinity, mx = -Infinity; for (let i = st; i < en; i++) { mn = Math.min(mn, ad[i]); mx = Math.max(mx, ad[i]); } sLine(ad, curT, sH, mn, mx, '#a78bfa'); ctx.fillText('A/D', W - padR + 4, curT + 11); }
+    curT += sH + gap;
+  });
+
+  const hi = (canvasHoverIdx >= st && canvasHoverIdx < en) ? canvasHoverIdx : en - 1, hb = bars[hi];
+  document.getElementById('hudDate').textContent = hb.date;
+  document.getElementById('hudO').textContent = fmtNum(hb.open);
+  document.getElementById('hudH').textContent = fmtNum(hb.high);
+  document.getElementById('hudL').textContent = fmtNum(hb.low);
+  document.getElementById('hudC').textContent = fmtNum(hb.close);
+  document.getElementById('hudV').textContent = fmtCompactVol(hb.volume);
+  document.getElementById('hudMa5').textContent = ma5[hi] ? fmtNum(ma5[hi]) : '-';
+  document.getElementById('hudMa10').textContent = ma10[hi] ? fmtNum(ma10[hi]) : '-';
+  document.getElementById('hudMa200').textContent = ma200[hi] ? fmtNum(ma200[hi]) : '-';
+  document.getElementById('hudRsi').textContent = rsi[hi]?.toFixed(1) ?? '-';
+  document.getElementById('hudAdx').textContent = adxO.adx[hi]?.toFixed(1) ?? '-';
+  document.getElementById('hudMfi').textContent = mfi[hi]?.toFixed(1) ?? '-';
+}
+
+/* ============================================================================
+   10. TAB 3: KALKULATOR RISIKO, LOT & DCA
+   ============================================================================ */
+function saveCalcSettings() {
+  safeSet(LS.CALC, {
+    cap: document.getElementById('cCap').value,
+    riskPct: document.getElementById('cRiskPct').value,
+    feeBuy: document.getElementById('cFeeBuy').value,
+    feeSell: document.getElementById('cFeeSell').value
+  });
+}
+function applyCalcPreset(p) {
+  calcPreset = p;
+  document.getElementById('pSwing').classList.toggle('active', p === 'SWING');
+  document.getElementById('pBsjp').classList.toggle('active', p === 'BSJP');
+  document.getElementById('pUs').classList.toggle('active', p === 'US');
+  document.querySelectorAll('.cCurr').forEach(el => el.textContent = p === 'US' ? '$' : 'Rp');
+  const e = parseFloat(document.getElementById('cEntry').value) || 1000;
+  if (p === 'SWING') {
+    document.getElementById('cRiskPct').value = 1.5;
+    document.getElementById('cFeeBuy').value = 0.15; document.getElementById('cFeeSell').value = 0.25;
+    const sl = roundIdxTick(e * 0.96), r = Math.max(getIdxTick(e), e - sl);
+    document.getElementById('cSl').value = sl;
+    document.getElementById('cTp1').value = roundIdxTick(e + r * 2);
+    document.getElementById('cTp2').value = roundIdxTick(e + r * 3);
+  } else if (p === 'BSJP') {
+    document.getElementById('cRiskPct').value = 0.75;
+    document.getElementById('cFeeBuy').value = 0.15; document.getElementById('cFeeSell').value = 0.25;
+    document.getElementById('cSl').value = roundIdxTick(e * 0.985);
+    document.getElementById('cTp1').value = roundIdxTick(e * 1.02);
+    document.getElementById('cTp2').value = roundIdxTick(e * 1.035);
+  } else {
+    document.getElementById('cCap').value = 10000; document.getElementById('cEntry').value = 135;
+    document.getElementById('cSl').value = 128; document.getElementById('cTp1').value = 149; document.getElementById('cTp2').value = 158;
+    document.getElementById('cFeeBuy').value = 0.05; document.getElementById('cFeeSell').value = 0.05;
+  }
+  calcRisk();
+}
+function fmtMoney(v) {
+  if (!isFinite(v)) return '-';
+  if (calcPreset === 'US') return (v < 0 ? '-' : '') + '$' + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  return fmtRp(v);
+}
+function snapIdxTicks() {
+  ['cEntry','cSl','cTp1','cTp2'].forEach(id => { const el = document.getElementById(id), v = parseFloat(el.value); if (v > 0) el.value = roundIdxTick(v); });
+  calcRisk();
+}
+function calcRisk() {
+  const cap = parseFloat(document.getElementById('cCap').value) || 0;
+  const rPct = parseFloat(document.getElementById('cRiskPct').value) || 0;
+  const e = parseFloat(document.getElementById('cEntry').value) || 0;
+  const sl = parseFloat(document.getElementById('cSl').value) || 0;
+  const tp1 = parseFloat(document.getElementById('cTp1').value) || 0;
+  const tp2 = parseFloat(document.getElementById('cTp2').value) || 0;
+  const split = parseFloat(document.getElementById('cSplit').value) / 100;
+  const fb = (parseFloat(document.getElementById('cFeeBuy').value) || 0) / 100;
+  const fs = (parseFloat(document.getElementById('cFeeSell').value) || 0) / 100;
+
+  if (calcPreset !== 'US') {
+    const bad = ['cEntry','cSl','cTp1','cTp2'].some(id => !isIdxTickOk(parseFloat(document.getElementById(id).value)));
+    document.getElementById('cTickWarn').classList.toggle('hidden', !bad);
+  } else document.getElementById('cTickWarn').classList.add('hidden');
+
+  const lw = document.getElementById('cLogicWarn');
+  if (e <= 0 || sl <= 0 || sl >= e) { lw.textContent = 'Stop Loss harus lebih rendah dari Entry untuk posisi Long.'; lw.classList.remove('hidden'); return; }
+  lw.classList.add('hidden');
+
+  const maxRisk = cap * (rPct / 100), rps = (e - sl) + e * fb + sl * fs;
+  const ls = calcPreset === 'US' ? 1 : 100;
+  const rawSh = Math.min(Math.floor(maxRisk / rps), Math.floor(cap / (e * (1 + fb))));
+  const units = calcPreset === 'US' ? Math.max(0, rawSh) : Math.max(0, Math.floor(rawSh / 100));
+  const sh = units * ls, buyVal = sh * e * (1 + fb), bep = (e * (1 + fb)) / Math.max(0.0001, 1 - fs);
+  const netSl = sh * sl * (1 - fs) - buyVal;
+  const avgTp = tp1 * split + tp2 * (1 - split);
+  const netRew = sh * avgTp * (1 - fs) - buyVal;
+  const rr = Math.abs(netSl) > 0 ? netRew / Math.abs(netSl) : 0;
+
+  document.getElementById('oLot').textContent = calcPreset === 'US' ? `${fmtNum(units)} Sh` : `${fmtNum(units)} Lot`;
+  document.getElementById('oShares').textContent = `${fmtNum(sh)} lembar`;
+  document.getElementById('oBuyVal').textContent = fmtMoney(buyVal);
+  document.getElementById('oCashLeft').textContent = `Sisa: ${fmtMoney(Math.max(0, cap - buyVal))}`;
+  document.getElementById('oBep').textContent = fmtMoney(bep);
+  document.getElementById('oRiskNet').textContent = fmtMoney(netSl);
+  document.getElementById('oRiskModal').textContent = `${cap > 0 ? (Math.abs(netSl)/cap*100).toFixed(2) : 0}% modal`;
+  document.getElementById('oRewNet').textContent = '+' + fmtMoney(netRew);
+  document.getElementById('oRewModal').textContent = `+${cap > 0 ? (netRew/cap*100).toFixed(2) : 0}% modal`;
+  document.getElementById('oRr').textContent = `1 : ${rr.toFixed(2)}`;
+  document.getElementById('oRrBadge').innerHTML = rr >= 2 ? '<span class="badge b-bull">Ideal ≥1:2</span>' : rr >= 1.5 ? '<span class="badge b-amber">Cukup</span>' : '<span class="badge b-bear">Rendah</span>';
+
+  const top = Math.max(tp2, tp1, e * 1.05), span = Math.max(0.01, top - sl);
+  const pE = Math.max(8, Math.min(78, (e - sl) / span * 100)), p1 = Math.max(pE + 5, Math.min(92, (tp1 - sl) / span * 100));
+  document.getElementById('lRisk').style.width = pE + '%';
+  document.getElementById('lTp1').style.width = (p1 - pE) + '%';
+  document.getElementById('lTp2').style.width = Math.max(0, 100 - p1) + '%';
+  document.getElementById('lMarks').innerHTML = `
+    <div class="ladder-mark c-bear" style="left:0;top:-38px;transform:none;">SL ${fmtNum(sl)}</div>
+    <div class="ladder-mark c-sky" style="left:${pE}%;top:-38px;">E ${fmtNum(e)}</div>
+    <div class="ladder-mark c-bull" style="left:${p1}%;top:4px;">TP1 ${fmtNum(tp1)}</div>
+    <div class="ladder-mark c-bull" style="right:0;top:-38px;transform:none;">TP2 ${fmtNum(tp2)}</div>
+  `;
+}
+function sendCalcToJournal() {
+  const lot = parseInt(document.getElementById('oLot').textContent.replace(/[^\d]/g, ''), 10) || 1;
+  addJournal({
+    ticker: cleanTicker(document.getElementById('cTicker').value) || activeTicker,
+    strat: calcPreset === 'BSJP' ? 'BSJP' : 'Swing',
+    dateIn: todayWibYmd(), entry: parseFloat(document.getElementById('cEntry').value) || 0,
+    lot, sl: parseFloat(document.getElementById('cSl').value) || 0,
+    tp: parseFloat(document.getElementById('cTp2').value) || 0,
+    dateOut: '', exit: 0, status: 'Open', note: 'Dari Kalkulator Risiko'
+  });
+  switchTab('tab4'); toast('Rencana dikirim ke Jurnal Trade!', 'ok');
+}
+function initDca() {
+  const def = [[9850, 10], [9550, 15], [9250, 0], [0, 0], [0, 0]];
+  document.getElementById('dcaRows').innerHTML = def.map(([p, l], i) => `
+    <tr><td class="c-muted">Tahap ${i+1}</td>
+    <td><input type="number" class="input mono dca-p" value="${p}" style="padding:4px 7px;" oninput="calcDca()"></td>
+    <td><input type="number" class="input mono dca-l" value="${l}" style="padding:4px 7px;" oninput="calcDca()"></td>
+    <td class="text-right mono dca-sub">-</td></tr>
+  `).join('');
+  calcDca();
+}
+function calcDca() {
+  const ps = document.querySelectorAll('.dca-p'), ls = document.querySelectorAll('.dca-l'), subs = document.querySelectorAll('.dca-sub');
+  const fb = (parseFloat(document.getElementById('cFeeBuy').value) || 0.15) / 100;
+  const fs = (parseFloat(document.getElementById('cFeeSell').value) || 0.25) / 100;
+  let totL = 0, totM = 0;
+  ps.forEach((pe, i) => {
+    const p = parseFloat(pe.value) || 0, l = parseFloat(ls[i].value) || 0;
+    const sub = p * l * 100 * (1 + fb);
+    subs[i].textContent = sub > 0 ? fmtRp(sub) : '-';
+    if (p > 0 && l > 0) { totL += l; totM += sub; }
+  });
+  const sh = totL * 100, avg = sh > 0 ? totM / sh : 0, bep = avg / Math.max(0.0001, 1 - fs);
+  document.getElementById('dAvg').textContent = fmtRp(avg);
+  document.getElementById('dLot').textContent = `${fmtNum(totL)} Lot`;
+  document.getElementById('dShares').textContent = `${fmtNum(sh)} lembar`;
+  document.getElementById('dModal').textContent = fmtRp(totM);
+  document.getElementById('dBep').textContent = `BEP: ${fmtRp(bep)}`;
+  const cp = parseFloat(document.getElementById('dCurrPrice').value) || 0;
+  const unreal = (sh > 0 && cp > 0) ? (sh * cp * (1 - fs) - totM) : 0;
+  const ue = document.getElementById('dUnreal');
+  ue.textContent = sh > 0 && cp > 0 ? `P/L: ${unreal >= 0 ? '+' : ''}${fmtRp(unreal)}` : '-';
+  ue.className = 'kpi-sub ' + (unreal >= 0 ? 'c-bull' : 'c-bear');
+}
+
+/* ============================================================================
+   11. TAB 4: CHECKLIST & JURNAL TRADE
+   ============================================================================ */
+function renderChk() {
+  const st = safeGet(LS.CHK, []);
+  document.getElementById('chkContainer').innerHTML = CHECKLIST_ITEMS.map((t, i) => `
+    <label class="chk-row"><input type="checkbox" ${st[i] ? 'checked' : ''} onchange="saveChk()"><span>${i+1}. ${escapeHtml(t)}</span></label>
+  `).join('');
+  updateChkUi();
+}
+function saveChk() { safeSet(LS.CHK, Array.from(document.querySelectorAll('#chkContainer input')).map(x => x.checked)); updateChkUi(); }
+function resetChk() { safeSet(LS.CHK, []); renderChk(); }
+function updateChkUi() {
+  const b = Array.from(document.querySelectorAll('#chkContainer input'));
+  const n = b.filter(x => x.checked).length, tot = b.length;
+  document.getElementById('chkBar').style.width = (n / tot * 100) + '%';
+  const badge = document.getElementById('chkBadge');
+  badge.textContent = n === tot ? `SIAP (${n}/${tot})` : `${n}/${tot}`;
+  badge.className = 'badge ' + (n === tot ? 'b-bull' : 'b-amber');
+}
+
+function getJournal() { return safeGet(LS.JOURNAL, []); }
+function addJournal(it) { const l = getJournal(); l.unshift({ id: Date.now() + Math.floor(Math.random()*999), ...it }); safeSet(LS.JOURNAL, l); renderJournal(); }
+function submitJournal(e) {
+  e.preventDefault();
+  addJournal({
+    ticker: cleanTicker(document.getElementById('jfTicker').value),
+    strat: document.getElementById('jfStrat').value,
+    dateIn: document.getElementById('jfDateIn').value || todayWibYmd(),
+    entry: parseFloat(document.getElementById('jfEntry').value) || 0,
+    lot: parseInt(document.getElementById('jfLot').value, 10) || 1,
+    sl: parseFloat(document.getElementById('jfSl').value) || 0,
+    tp: parseFloat(document.getElementById('jfTp').value) || 0,
+    dateOut: document.getElementById('jfDateOut').value || '',
+    exit: parseFloat(document.getElementById('jfExit').value) || 0,
+    status: document.getElementById('jfStatus').value,
+    note: document.getElementById('jfNote').value.trim()
+  });
+  e.target.reset(); document.getElementById('jfDateIn').value = todayWibYmd(); document.getElementById('jfLot').value = 10;
+  toast('Trade disimpan ke jurnal!', 'ok');
+}
+function updJournal(id, k, v) { const l = getJournal(); const it = l.find(x => x.id === id); if (!it) return; it[k] = k === 'exit' ? (parseFloat(v)||0) : v; safeSet(LS.JOURNAL, l); renderJournal(); }
+function delJournal(id) { safeSet(LS.JOURNAL, getJournal().filter(x => x.id !== id)); renderJournal(); }
+
+function renderJournal() {
+  const list = getJournal();
+  document.getElementById('tabJournalCnt').textContent = list.length;
+  let open = 0, closed = 0, wins = 0, netSum = 0, grossWin = 0, grossLoss = 0;
+  list.forEach(j => {
+    if (j.status === 'Open') open++;
+    if ((j.status === 'Win' || j.status === 'Loss' || j.status === 'BE') && j.exit > 0) {
+      const sh = j.lot * 100, pnl = sh * (j.exit - j.entry) - sh * j.entry * 0.004;
+      netSum += pnl; closed++; if (pnl > 0) { wins++; grossWin += pnl; } else grossLoss += Math.abs(pnl);
+    }
+  });
+  document.getElementById('jOpen').textContent = open;
+  document.getElementById('jWr').textContent = closed ? (wins/closed*100).toFixed(0) + '%' : '-';
+  document.getElementById('jWrSub').textContent = `${closed} closed`;
+  const pe = document.getElementById('jPnl'); pe.textContent = (netSum >= 0 ? '+' : '') + fmtRp(netSum); pe.className = 'kpi-val ' + (netSum >= 0 ? 'c-bull' : 'c-bear');
+  document.getElementById('jPf').textContent = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : (grossWin > 0 ? '∞' : '-');
+
+  const b = document.getElementById('journalBody');
+  if (!list.length) { b.innerHTML = '<tr><td colspan="10" class="text-center c-muted" style="padding:20px;">Belum ada trade tercatat.</td></tr>'; return; }
+  b.innerHTML = list.map(j => {
+    const sh = j.lot * 100, pnl = j.exit > 0 ? (sh * (j.exit - j.entry) - sh * j.entry * 0.004) : null;
+    return `<tr>
+      <td><strong class="mono">${escapeHtml(j.ticker)}</strong></td>
+      <td>${escapeHtml(j.strat)}</td>
+      <td class="mono c-muted">${escapeHtml(j.dateIn)}</td>
+      <td class="text-right mono" style="font-size:11px;">${fmtNum(j.entry)} / <span class="c-bear">${fmtNum(j.sl)}</span> / <span class="c-bull">${fmtNum(j.tp)}</span></td>
+      <td class="text-right mono">${j.lot}</td>
+      <td class="text-right"><input type="number" class="input mono" style="width:72px;padding:3px 5px;text-align:right;" value="${j.exit||''}" placeholder="0" onchange="updJournal(${j.id},'exit',this.value)"></td>
+      <td><select class="select" style="width:auto;padding:3px 5px;font-size:11px;" onchange="updJournal(${j.id},'status',this.value)">${['Open','Win','Loss','BE'].map(s=>`<option ${j.status===s?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td class="text-right mono ${pnl==null?'c-muted':pnl>=0?'c-bull':'c-bear'}">${pnl==null?'-':(pnl>=0?'+':'')+fmtRp(pnl)}</td>
+      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(j.note)}</td>
+      <td class="text-center"><button class="btn btn-xs btn-bear" onclick="delJournal(${j.id})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+function exportJournalCsv() {
+  const csv = 'Ticker,Strat,DateIn,Entry,Lot,SL,TP,DateOut,Exit,Status,Note\n' + getJournal().map(j => `${j.ticker},${j.strat},${j.dateIn},${j.entry},${j.lot},${j.sl},${j.tp},${j.dateOut||''},${j.exit||0},${j.status},"${String(j.note||'').replace(/"/g,'""')}"`).join('\n');
+  downloadFile(`IDX_Journal_${todayWibYmd()}.csv`, csv, 'text/csv');
+}
+function exportJournalJson() { downloadFile(`IDX_Journal_${todayWibYmd()}.json`, JSON.stringify(getJournal(), null, 2), 'application/json'); }
+function importJournalJson(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (!Array.isArray(d)) throw 0; safeSet(LS.JOURNAL, d); renderJournal(); toast(`Diimpor ${d.length} trade.`, 'ok'); } catch { toast('JSON tidak valid.', 'err'); } }; r.readAsText(f);
+}
+
+/* ============================================================================
+   12. TAB 5: SMART PASTE OHLCV, BACKUP & RESET
+   ============================================================================ */
+function parsePasteOhlcv() {
+  const t = cleanTicker(document.getElementById('pasteOhlcvTicker').value) || activeTicker;
+  try {
+    const bars = parseOhlcvPayload(document.getElementById('pasteOhlcvText').value);
+    ohlcvSessionCache[t] = { bars, source: 'Smart Paste Manual', fetchedAt: nowWibStr() };
+    setGlobalTicker(t); setChartMode('CANVAS'); switchTab('tab2');
+    toast(`OHLCV ${t} (${bars.length} bar) dimuat ke Chart Canvas!`, 'ok');
+  } catch (e) { toast(e.message, 'err'); }
+}
+function downloadOhlcvTemplate() { downloadFile('Template_OHLCV.csv', 'Date,Open,High,Low,Close,Volume\n2026-12-22,9800,9900,9750,9850,42500000\n2026-12-23,9850,9950,9800,9900,45100000\n', 'text/csv'); }
+function updateStorageStats() {
+  let bytes = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); bytes += (k.length + (localStorage.getItem(k)||'').length) * 2; } } catch {}
+  document.getElementById('storageStats').textContent = `Penggunaan localStorage: ${(bytes / 1024).toFixed(1)} KB • Emiten di Rekap_Sinyal: ${rekapState.rows.length} • Jurnal: ${getJournal().length}`;
+}
+function exportFullState() {
+  const dump = {}; Object.values(LS).forEach(k => dump[k] = safeGet(k, null));
+  downloadFile(`IDX_SwingTerminal_Backup_${todayWibYmd()}.json`, JSON.stringify(dump, null, 2), 'application/json');
+}
+function importFullState(e) {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); Object.keys(d).forEach(k => { if (d[k] !== null) safeSet(k, d[k]); }); toast('Backup dipulihkan! Memuat ulang...', 'ok'); setTimeout(() => location.reload(), 650); } catch { toast('File backup tidak valid.', 'err'); } }; r.readAsText(f);
+}
+function resetAllState() { Object.values(LS).forEach(safeDel); location.reload(); }
+
+const APPS_SCRIPT_REF = `// Contoh endpoint doGet(e) yang kompatibel penuh dengan terminal ini:
+//   JSON: https://script.google.com/macros/s/.../exec?sheet=Rekap_Sinyal
+//   CSV : https://script.google.com/macros/s/.../exec?sheet=OHLCV_TPIA&format=csv
+function doGet(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheetName = (e && e.parameter && e.parameter.sheet) ? e.parameter.sheet : 'Rekap_Sinyal';
+  var format = (e && e.parameter && e.parameter.format) ? String(e.parameter.format).toLowerCase() : 'json';
+  var sheet = ss.getSheetByName(sheetName) || ss.getSheets()[0];
+  var values = sheet.getDataRange().getValues();
+  // ... kembalikan JSON { updatedAt, timezone:'WIB', sheet, count, data } atau CSV
+}`;
+
+/* ============================================================================
+   13. BOOTSTRAP
+   ============================================================================ */
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('idxTickerList').innerHTML = POPULAR_IDX.map(t => `<option value="${t}">`).join('');
+  document.getElementById('refSnippetBox').textContent = APPS_SCRIPT_REF;
+  document.getElementById('jfDateIn').value = todayWibYmd();
+
+  // Restore settings
+  document.getElementById('inlineUrlInput').value = cfg.webAppUrl || '';
+  document.getElementById('cfgUrl').value = cfg.webAppUrl || '';
+  document.getElementById('cfgSheet').value = cfg.sheetName || 'Rekap_Sinyal';
+  document.getElementById('cfgPrefix').value = cfg.ohlcvPrefix || 'OHLCV_';
+  document.getElementById('inlineModeSelect').value = cfg.mode || 'apps_script_json';
+  document.getElementById('cfgMode').value = cfg.mode || 'apps_script_json';
+  document.getElementById('cfgAutoOnLoad').checked = !!cfg.autoOnLoad;
+  setAutoSyncInterval(cfg.interval || 'manual');
+
+  const calcSaved = safeGet(LS.CALC, null);
+  if (calcSaved) {
+    if (calcSaved.cap) document.getElementById('cCap').value = calcSaved.cap;
+    if (calcSaved.riskPct) document.getElementById('cRiskPct').value = calcSaved.riskPct;
+    if (calcSaved.feeBuy) document.getElementById('cFeeBuy').value = calcSaved.feeBuy;
+    if (calcSaved.feeSell) document.getElementById('cFeeSell').value = calcSaved.feeSell;
+  }
+
+  // Restore cached Rekap_Sinyal if available
+  const cached = safeGet(LS.REKAP, null);
+  if (cached && Array.isArray(cached.rows) && cached.rows.length) {
+    rekapState = { ...cached, source: 'CACHE LOKAL' };
+  }
+
+  // Init UI
+  updateClockAndMarket();
+  setInterval(updateClockAndMarket, 1000);
+  setGlobalTicker(activeTicker);
+  updateSourceBadge();
+  renderRekapKpis();
+  renderRekapTable();
+  initDca();
+  calcRisk();
+  renderChk();
+  renderJournal();
+  updateStorageStats();
+
+  // Ticker Tape visibility
+  document.getElementById('tapeSection').classList.toggle('hidden', !showTape);
+  document.getElementById('tapeCollapsedBar').classList.toggle('hidden', showTape);
+  if (showTape) loadTickerTape();
+
+  // Auto-sync on load if enabled
+  if (cfg.autoOnLoad && cfg.webAppUrl) syncRekapSinyal('auto');
+
+  // Canvas events
+  const cv = document.getElementById('customCanvas');
+  cv.addEventListener('pointermove', e => {
+    const entry = ohlcvSessionCache[activeTicker]; if (!entry || !entry.bars.length) return;
+    const r = cv.getBoundingClientRect(), vis = Math.min(entry.bars.length, Math.max(20, canvasBarsCount));
+    const rel = Math.max(0, Math.min(r.width - 66, e.clientX - r.left - 8));
+    canvasHoverIdx = (entry.bars.length - vis) + Math.floor((rel / Math.max(1, r.width - 66)) * vis);
+    drawCanvas();
+  });
+  window.addEventListener('resize', () => {
+    if (document.getElementById('tab2').classList.contains('active') && chartMode === 'CANVAS') drawCanvas();
+  });
+});
+</script>
+</body>
+</html>
